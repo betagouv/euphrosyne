@@ -11,7 +11,8 @@ from ..models import ObjectGroup
 from .base import ObjectProvider
 from .registry import registry
 
-EROS_BASE_URL = "http://eros.c2rmf.fr"
+# HTTPS is mandatory: the access token travels in the query string.
+EROS_BASE_URL = "https://eros.c2rmf.cnrs.fr"
 
 
 class ErosImage(typing.TypedDict):
@@ -66,15 +67,23 @@ class ErosProvider(ObjectProvider):
         token = os.environ["EROS_HTTP_TOKEN"]
         try:
             request = requests.get(
-                f"{EROS_BASE_URL}/rails/oeuvres/{eros_id}.json?token={token}",
+                f"{EROS_BASE_URL}/rails/oeuvres/{eros_id}.json",
+                params={"token": token},
                 timeout=5,
             )
             request.raise_for_status()
-        except (requests.HTTPError, requests.ConnectionError) as error:
+        except (
+            requests.HTTPError,
+            requests.ConnectionError,
+            requests.Timeout,
+        ) as error:
             self._handle_http_error(error, eros_id)
 
         if request.status_code == 200:
-            return request.json()
+            try:
+                return request.json()
+            except ValueError as error:
+                self._handle_general_error(error, eros_id)
         return None
 
     def fetch_partial_data(self, object_id: str):
