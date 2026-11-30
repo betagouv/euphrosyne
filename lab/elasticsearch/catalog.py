@@ -6,6 +6,7 @@ from slugify import slugify
 from lab.methods.dto import method_model_to_dto
 from lab.models import ObjectGroup, ObjectGroupThumbnail, Project
 from lab.objects import ObjectProviderError, fetch_full_objectgroup
+from lab.objects.providers.base import is_provider_unreachable
 from lab.participations.models import Participation
 from lab.runs.models import Run
 from lab.thesauri.opentheso import (
@@ -317,13 +318,22 @@ def _fetch_object_group_from_provider(object_group: ObjectGroup) -> ObjectGroup:
             object_group,
         )
     except ObjectProviderError as error:
-        logger.error(
-            "Failed to fetch object group %s from provider %s with ID %s : %s",
-            object_group.label,
-            object_group.external_reference.provider_name,
-            object_group.external_reference.provider_object_id,
-            error,
-            exc_info=True,
-        )
+        if is_provider_unreachable(error.__cause__):
+            # Already logged as a warning by the provider; do not raise one Sentry
+            # error per object when the provider is down or filters our IP.
+            logger.warning(
+                "Provider %s unreachable, indexing object group %s with local data",
+                object_group.external_reference.provider_name,
+                object_group.id,
+            )
+        else:
+            logger.error(
+                "Failed to fetch object group %s from provider %s with ID %s : %s",
+                object_group.label,
+                object_group.external_reference.provider_name,
+                object_group.external_reference.provider_object_id,
+                error,
+                exc_info=True,
+            )
         return object_group
     return object_group_with_eros_information or object_group

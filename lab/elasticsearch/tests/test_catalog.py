@@ -1,6 +1,8 @@
+import logging
 from unittest import mock
 
 import pytest
+import requests
 from django.test import TestCase
 from slugify import slugify
 
@@ -287,6 +289,40 @@ def test_fetch_object_group_from_eros_if_eros_fails_returns_og(
         )
         == object_group
     )
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "cause, expected_level",
+    [
+        (requests.ConnectTimeout(), logging.WARNING),
+        (requests.ConnectionError(), logging.WARNING),
+        (requests.HTTPError(), logging.ERROR),
+        (ValueError(), logging.ERROR),
+    ],
+)
+@mock.patch("lab.elasticsearch.catalog.fetch_full_objectgroup")
+def test_fetch_object_group_from_provider_log_level(
+    eros_mock: mock.MagicMock, cause, expected_level, caplog
+):
+    object_group = factories.ExternalObjectReferenceFactory(
+        provider_name="eros",
+        provider_object_id="abc",
+    ).object_group
+    error = ObjectProviderError()
+    error.__cause__ = cause
+    eros_mock.side_effect = error
+
+    with caplog.at_level(logging.DEBUG, logger="lab.elasticsearch.catalog"):
+        assert _fetch_object_group_from_provider(object_group=object_group) == (
+            object_group
+        )
+
+    assert [
+        record.levelno
+        for record in caplog.records
+        if record.name == "lab.elasticsearch.catalog"
+    ] == [expected_level]
 
 
 def test_get_thumbnail_from_object_groups():

@@ -17,6 +17,12 @@ class ObjectProviderError(requests.RequestException):
     """Base exception for object provider errors."""
 
 
+def is_provider_unreachable(error: BaseException | None) -> bool:
+    """Whether the error means the provider could not be reached at all
+    (connection refused, DNS failure, timeout), as opposed to an error response."""
+    return isinstance(error, (requests.ConnectionError, requests.Timeout))
+
+
 class ObjectProvider(ABC):
     """Abstract base class for art object data providers."""
 
@@ -80,8 +86,27 @@ class ObjectProvider(ABC):
     def _handle_http_error(
         self, error: requests.RequestException, object_id: str
     ) -> None:
-        """Common HTTP error handling for all providers."""
-        self.logger.error("HTTP error when fetching object %s: %s", object_id, error)
+        """Common HTTP error handling for all providers.
+
+        The error itself is not interpolated in the message: its text contains the
+        request URL, which may carry credentials in the query string.
+        """
+        if is_provider_unreachable(error):
+            # Expected where the provider filters by IP (e.g. EROS from staging):
+            # a warning keeps it out of Sentry error events.
+            self.logger.warning(
+                "Provider unreachable when fetching object %s: %s",
+                object_id,
+                type(error).__name__,
+            )
+        else:
+            response = getattr(error, "response", None)
+            self.logger.error(
+                "HTTP error when fetching object %s: %s (status %s)",
+                object_id,
+                type(error).__name__,
+                response.status_code if response is not None else None,
+            )
         raise ObjectProviderError from error
 
     def _handle_general_error(self, error: Exception, object_id: str) -> None:
