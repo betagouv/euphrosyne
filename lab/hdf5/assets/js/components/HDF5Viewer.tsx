@@ -1,4 +1,4 @@
-import { App, H5GroveProvider, createAxiosFetcher } from "@witoldw/h5web-app";
+import { App, H5GroveProvider, createAxiosFetcher } from "@h5web/app";
 import { getToken } from "../../../../../shared/js/jwt";
 import { useEffect, useState } from "react";
 import axios, { Axios } from "axios";
@@ -38,8 +38,6 @@ export default function HDF5Viewer() {
     getToken().then(setToken);
   }, []);
 
-  const h5webApp = App({ sidebarOpen: true });
-
   const file = new URLSearchParams(search).get("file");
 
   const axiosInstance = axios.create({
@@ -54,12 +52,15 @@ export default function HDF5Viewer() {
     axiosInstance as unknown as Parameters<typeof createAxiosFetcher>[0],
   );
 
-  const Provider = H5GroveProvider({
-    url: `${process.env.EUPHROSYNE_TOOLS_API_URL}/hdf5`,
-    filepath: file || "",
-    fetcher,
-    children: h5webApp,
-  });
-
-  return token ? Provider : <></>;
+  return token ? (
+    <H5GroveProvider
+      url={`${process.env.EUPHROSYNE_TOOLS_API_URL}/hdf5`}
+      filepath={file || ""}
+      fetcher={fetcher}
+    >
+      <App sidebarOpen />
+    </H5GroveProvider>
+  ) : (
+    <></>
+  );
 }

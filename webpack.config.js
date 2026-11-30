@@ -42,7 +42,7 @@ export default {
       "@gouvfr/dsfr/dist/utility/colors/colors.min.css",
       "remixicon/fonts/remixicon.css",
     ],
-    hdf5: ["@witoldw/h5web-app/styles.css"],
+    hdf5: ["@h5web/app/styles.css"],
     fullcalendar: [
       "@fullcalendar/react/skeleton.css",
       "@fullcalendar/react/themes/classic/theme.css",
