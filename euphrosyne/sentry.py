@@ -9,6 +9,8 @@ scrubbed before it leaves the process.
 import re
 import typing
 
+from sentry_sdk.types import Breadcrumb, BreadcrumbHint, Event, Hint
+
 FILTERED = "[Filtered]"
 
 # Matches ``token=<value>`` as well as ``access_token=``, ``csrf_token=``, etc.,
@@ -32,14 +34,14 @@ def _scrub(value: typing.Any) -> typing.Any:
     return value
 
 
-def scrub_event(event: dict, _hint: dict | None = None) -> dict:
+def scrub_event(event: Event, _hint: Hint) -> Event | None:
     """``before_send`` hook: mask token query parameters anywhere in the event
     (message, log entry params, exception values, request URL and query string,
     breadcrumbs, frame variables)."""
     return _scrub(event)
 
 
-def scrub_breadcrumb(crumb: dict, _hint: dict | None = None) -> dict:
+def scrub_breadcrumb(crumb: Breadcrumb, _hint: BreadcrumbHint) -> Breadcrumb | None:
     """``before_breadcrumb`` hook: mask token query parameters (``httplib``
     breadcrumbs record the full request URL)."""
     return _scrub(crumb)
