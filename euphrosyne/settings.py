@@ -30,6 +30,7 @@ from sentry_sdk.integrations.django import DjangoIntegration
 from euphro_auth.jwt.keys import load_private_key_pem
 from euphro_auth.mfa.conf import parse_mfa_admin_required
 from euphrosyne.features import add_feature_apps, enabled_features
+from euphrosyne.sentry import scrub_breadcrumb, scrub_event
 
 # pylint: disable=abstract-class-instantiated
 sentry_sdk.init(
@@ -38,6 +39,8 @@ sentry_sdk.init(
     traces_sample_rate=0.1,
     send_default_pii=False,
     environment=os.getenv("SENTRY_ENVIRONMENT"),
+    before_send=scrub_event,
+    before_breadcrumb=scrub_breadcrumb,
 )
 
 EUPHROSYNE_TOOLS_API_URL = os.environ["EUPHROSYNE_TOOLS_API_URL"]
