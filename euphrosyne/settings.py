@@ -516,6 +516,7 @@ LOGGING = {
     },
 }
 
+EROS_BASE_URL = os.getenv("EROS_BASE_URL", "https://eros.c2rmf.cnrs.fr").rstrip("/")
 EROS_BASE_IMAGE_URL = os.getenv("EROS_BASE_IMAGE_URL")
 
 S3_BUCKET_NAME = os.getenv("S3_BUCKET_NAME")
