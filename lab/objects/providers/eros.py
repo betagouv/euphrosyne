@@ -11,6 +11,9 @@ from ..models import ObjectGroup
 from .base import ObjectProvider
 from .registry import registry
 
+# HTTPS is mandatory: the access token travels in the query string.
+EROS_BASE_URL = "https://eros.c2rmf.cnrs.fr"
+
 
 class ErosImage(typing.TypedDict):
     """EROS image data structure."""
@@ -64,7 +67,7 @@ class ErosProvider(ObjectProvider):
         token = os.environ["EROS_HTTP_TOKEN"]
         try:
             request = requests.get(
-                f"{settings.EROS_BASE_URL}/rails/oeuvres/{eros_id}.json",
+                f"{EROS_BASE_URL}/rails/oeuvres/{eros_id}.json",
                 params={"token": token},
                 timeout=5,
             )

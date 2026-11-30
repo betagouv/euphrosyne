@@ -4,7 +4,6 @@ from unittest import mock
 
 import pytest
 import requests
-from django.conf import settings
 
 from ...models import Era, ObjectGroup
 from ...providers import (
@@ -86,13 +85,9 @@ def test_construct_image_url_from_eros_path(mock_settings):
 @pytest.fixture(name="eros_provider")
 def eros_provider_fixture(monkeypatch):
     monkeypatch.setenv("EROS_HTTP_TOKEN", "secret-token")
-    ErosProvider._fetch_raw_data.cache_clear()
+    ErosProvider._fetch_raw_data.cache_clear()  # pylint: disable=no-member
     yield ErosProvider()
-    ErosProvider._fetch_raw_data.cache_clear()
-
-
-def test_default_eros_base_url_uses_https():
-    assert settings.EROS_BASE_URL == "https://eros.c2rmf.cnrs.fr"
+    ErosProvider._fetch_raw_data.cache_clear()  # pylint: disable=no-member
 
 
 @mock.patch("lab.objects.providers.eros.requests.get")
