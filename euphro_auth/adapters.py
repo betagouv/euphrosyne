@@ -16,6 +16,9 @@ from .signals import describe_account
 
 logger = logging.getLogger(__name__)
 
+# Authentication records (allauth) of a sign-in with the password or ORCID.
+SIGN_IN_METHODS = {"password", "socialaccount"}
+
 LOCKOUT_MESSAGE = _(
     "Password sign-in is blocked for 15 minutes after too many failed attempts. "
     "You can still log in with ORCID."
@@ -65,23 +68,32 @@ class AccountAdapter(DefaultAccountAdapter):  # pylint: disable=abstract-method
         # the second factor the gate requires. They have just signed in
         # through ORCID.
         user = self.request.user
-        if user.is_authenticated and not get_reauthentication_flows(user):
+        if user.is_authenticated and not self._has_reauthentication_flow(user):
             return False
-        # Enrolling a first factor right after signing in with the password:
+        # Enrolling a first factor right after signing in (password or ORCID):
         # asking for the password again would be a second prompt for nothing.
         # Removing a factor still asks (the user then has one).
         if (
             user.is_authenticated
             and not mfa_services.has_totp(user)
-            and self._signed_in_with_password_recently(user)
+            and self._signed_in_recently(user)
         ):
             return False
         return super().is_reauthentication_required(app=app, **kwargs)
 
-    def _signed_in_with_password_recently(self, user) -> bool:
+    @staticmethod
+    def _has_reauthentication_flow(user) -> bool:
+        flows = get_reauthentication_flows(user)
+        # Invited accounts that never set a password keep an empty one, which
+        # Django counts as usable although no password can match it.
+        if not user.password:
+            flows = [flow for flow in flows if flow["id"] != "reauthenticate"]
+        return bool(flows)
+
+    def _signed_in_recently(self, user) -> bool:
         timeout = account_settings.REAUTHENTICATION_TIMEOUT
         return any(
-            record.get("method") == "password"
+            record.get("method") in SIGN_IN_METHODS
             and time.time() - record.get("at", 0) < timeout
             for record in get_authentication_records(self.request, user)
         )
