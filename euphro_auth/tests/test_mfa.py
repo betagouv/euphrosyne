@@ -277,6 +277,47 @@ def test_orcid_admin_without_password_enrolls_without_reauthentication(
     assert client.get(ACTIVATE_URL).status_code == 200
 
 
+def orcid_admin(admin_user, password: str | None = None):
+    SocialAccount.objects.create(
+        user=admin_user, provider="orcid", uid="0000-0002-1234-5678"
+    )
+    if password is not None:
+        admin_user.password = password
+    admin_user.invitation_completed_at = admin_user.date_joined
+    admin_user.save()
+    return admin_user
+
+
+def test_orcid_admin_with_empty_password_enrolls_without_reauthentication(
+    client, admin_user, settings
+):
+    # Accounts created by invitation and never given a password.
+    orcid_admin(admin_user, password="")
+    start_orcid_login(client)
+    orcid_callback(client)
+    assert client.get(ACTIVATE_URL).status_code == 200
+    # No password can be checked, even after the reauthentication timeout.
+    settings.ACCOUNT_REAUTHENTICATION_TIMEOUT = 0
+    assert client.get(ACTIVATE_URL).status_code == 200
+
+
+def test_orcid_admin_with_password_enrolls_right_after_signing_in(client, admin_user):
+    orcid_admin(admin_user)
+    start_orcid_login(client)
+    orcid_callback(client)
+    assert client.get(ACTIVATE_URL).status_code == 200
+
+
+def test_orcid_admin_with_password_enrolls_after_the_password_once_timed_out(
+    client, admin_user, settings
+):
+    orcid_admin(admin_user)
+    start_orcid_login(client)
+    orcid_callback(client)
+    settings.ACCOUNT_REAUTHENTICATION_TIMEOUT = 0
+    assert_mfa_gate(client, ACTIVATE_URL, reverse("account_reauthenticate"))
+
+
 def test_orcid_sign_in_of_an_admin_requires_the_second_factor(client, admin_user):
     SocialAccount.objects.create(
         user=admin_user, provider="orcid", uid="0000-0002-1234-5678"
