@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
-import { HeatmapVis, useDomain } from "@witoldw/h5web-lib";
+import { HeatmapVis, useDomain } from "@h5web/lib";
 import {
   assertArrayShape,
   assertDataset,
   assertNumericType,
-  useDatasetValue,
+  useValue,
   useEntity,
   useNdArray,
   useToNumArray,
-} from "@witoldw/h5web-app";
+} from "@h5web/app";
 
 import {
   computeGlobalSpectrum,
@@ -55,13 +55,13 @@ export function HDF5MapVisualization({
   assertArrayShape(dataset, "Expected selected HDF5 entry to be an array.");
   assertNumericType(dataset, "Expected selected HDF5 entry to be numeric.");
 
-  if (dataset.shape.length !== 3) {
+  if (dataset.shape.dims.length !== 3) {
     throw new Error(
       "Expected selected HDF5 map entry to be a three-dimensional array.",
     );
   }
 
-  const [rows, columns, channels] = dataset.shape;
+  const [rows, columns, channels] = dataset.shape.dims;
   const [draftRangeStart, setDraftRangeStart] = useState(0);
   const [draftRangeEnd, setDraftRangeEnd] = useState(channels);
   const [rangeStart, setRangeStart] = useState(0);
@@ -74,7 +74,7 @@ export function HDF5MapVisualization({
     setRangeEnd(channels);
   }, [channels, entryId]);
 
-  const value = useDatasetValue(dataset);
+  const value = useValue(dataset);
   const numericValue = useToNumArray(value) as ArrayLike<number>;
   const globalSpectrum = useMemo(
     () => computeGlobalSpectrum(numericValue, rows, columns, channels),
