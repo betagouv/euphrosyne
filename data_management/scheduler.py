@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import logging
 import uuid
-from datetime import datetime, timedelta
+from datetime import timedelta
 from http import HTTPStatus
 
 import requests
@@ -13,6 +13,7 @@ from django.utils import timezone
 
 from euphro_tools.project_data import post_cool_project
 
+from .failures import mark_operation_failed
 from .models import (
     LifecycleOperation,
     LifecycleOperationStatus,
@@ -40,27 +41,6 @@ def _apply_locking(queryset: QuerySet[ProjectData]) -> QuerySet[ProjectData]:
     return queryset
 
 
-def _mark_operation_failed(
-    operation: LifecycleOperation,
-    *,
-    error_message: str,
-    error_details: str | None,
-    finished_at: datetime,
-) -> None:
-    operation.status = LifecycleOperationStatus.FAILED
-    operation.error_message = error_message
-    operation.error_details = error_details
-    operation.finished_at = finished_at
-    operation.save(
-        update_fields=[
-            "status",
-            "error_message",
-            "error_details",
-            "finished_at",
-        ]
-    )
-
-
 def _dispatch_cooling_operation(
     project_data: ProjectData,
     operation: LifecycleOperation,
@@ -73,11 +53,10 @@ def _dispatch_cooling_operation(
             timeout=TOOLS_API_TIMEOUT_SECONDS,
         )
     except requests.RequestException as error:
-        _mark_operation_failed(
+        mark_operation_failed(
             operation,
             error_message="Tools API request failed.",
             error_details=str(error),
-            finished_at=timezone.now(),
         )
         logger.error(
             "Cooling scheduler project=%s slug=%s operation=%s accepted=%s status=%s error=%s",  # pylint: disable=line-too-long
@@ -97,11 +76,10 @@ def _dispatch_cooling_operation(
                 operation.save(update_fields=["status"])
                 project_data.transition_to(LifecycleState.COOLING, operation=operation)
         except ValueError as error:
-            _mark_operation_failed(
+            mark_operation_failed(
                 operation,
                 error_message="Project lifecycle transition failed.",
                 error_details=str(error),
-                finished_at=timezone.now(),
             )
             logger.warning(
                 "Cooling scheduler project=%s slug=%s operation=%s accepted=%s status=%s error=%s",  # pylint: disable=line-too-long
@@ -124,11 +102,10 @@ def _dispatch_cooling_operation(
         return True
 
     error_details = response.text
-    _mark_operation_failed(
+    mark_operation_failed(
         operation,
         error_message=f"Tools API rejected request ({response.status_code}).",
         error_details=error_details,
-        finished_at=timezone.now(),
     )
     logger.warning(
         "Cooling scheduler project=%s slug=%s operation=%s accepted=%s status=%s error=%s",  # pylint: disable=line-too-long

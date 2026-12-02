@@ -200,6 +200,7 @@ def test_callback_succeeded_with_mismatch_marks_failed_and_project_error():
         "reason": "verification_mismatch",
         "received": {"bytes_copied": 9, "files_copied": 2},
     }
+    assert (operation.bytes_copied, operation.files_copied) == (9, 2)
     assert project_data.lifecycle_state == LifecycleState.ERROR
 
 

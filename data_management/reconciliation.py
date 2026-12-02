@@ -13,6 +13,7 @@ from datetime import timedelta
 from django.db import transaction
 from django.utils import timezone
 
+from .failures import mark_operation_failed
 from .models import (
     LifecycleOperation,
     LifecycleOperationStatus,
@@ -58,13 +59,13 @@ def fail_stale_lifecycle_operations() -> int:
             )
             if operation is None:
                 continue
-            operation.status = LifecycleOperationStatus.FAILED
-            operation.error_message = (
-                "Operation timed out: no completion callback received from the "
-                "tools API."
+            mark_operation_failed(
+                operation,
+                error_message=(
+                    "Operation timed out: no completion callback received from "
+                    "the tools API."
+                ),
             )
-            operation.finished_at = timezone.now()
-            operation.save(update_fields=["status", "error_message", "finished_at"])
             # The project is left alone when it is not waiting on this
             # operation, e.g. still HOT because the request never went out.
             project_data = operation.project_data

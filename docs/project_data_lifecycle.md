@@ -377,7 +377,8 @@ Retry rules are operation-aware:
 This keeps retry semantics aligned with the last known storage transition.
 
 Every 10 minutes, `reconcile_lifecycle_operations` fails operations still without
-callback after `STALE_AFTER` (6 hours).
+callback after `STALE_AFTER` (6 hours). Failed operations are emailed to the
+`data monitoring` group.
 
 ## Operational Commands
 

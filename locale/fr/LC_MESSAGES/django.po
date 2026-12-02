@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: 0.1\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-23 11:15+0100\n"
+"POT-Creation-Date: 2026-12-02 11:55+0100\n"
 "PO-Revision-Date: 2021-09-09 19:04+0200\n"
 "Language: fr\n"
 "MIME-Version: 1.0\n"
@@ -264,6 +264,12 @@ msgstr "Ce champ est requis pour les callbacks de suppression."
 msgid "This field is required."
 msgstr "Ce champ est requis."
 
+#, python-format
+msgid "[Euphrosyne] Alert: data lifecycle operation failed for project %s"
+msgstr ""
+"[Euphrosyne] Alerte : échec d'une opération de cycle de vie des données du "
+"projet %s"
+
 msgid ""
 "Project is read-only while lifecycle_state is COOL or COOLING. Restore the "
 "project to HOT to modify files or create runs."
@@ -384,6 +390,20 @@ msgstr "Merci de corriger les erreurs ci-dessous"
 
 msgid "Save"
 msgstr "Enregistrer"
+
+#, python-format
+msgid ""
+"The %(operation_type)s data lifecycle operation failed for project "
+"%(project_name)s."
+msgstr ""
+"L'opération de cycle de vie des données %(operation_type)s a échoué pour le "
+"projet %(project_name)s."
+
+msgid "Error:"
+msgstr "Erreur :"
+
+msgid "Check the operation and retry it if necessary:"
+msgstr "Vérifiez l'opération et relancez-la si nécessaire :"
 
 msgid "Accept request(s) (send download links)"
 msgstr "Accepter les demandes (envoyer les liens de téléchargement)"

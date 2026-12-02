@@ -1,0 +1,7 @@
+{% load i18n %}
+{% blocktrans %}The {{ operation_type }} data lifecycle operation failed for project {{ project_name }}.{% endblocktrans %}
+
+{% blocktrans %}Error:{% endblocktrans %} {{ error_message }}
+
+{% blocktrans %}Check the operation and retry it if necessary:{% endblocktrans %}
+{{ operation_url }}

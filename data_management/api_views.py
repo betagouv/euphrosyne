@@ -26,6 +26,7 @@ from lab.api_views.permissions import (
 )
 from lab.models import Project
 
+from .failures import mark_operation_failed
 from .models import (
     FromDataDeletionStatus,
     LifecycleOperation,
@@ -315,6 +316,10 @@ class ProjectLifecycleAPIView(APIView):
         )
 
 
+# Copy counters reported by the tools API, saved with the operation outcome.
+_COPY_COUNTER_FIELDS = ("bytes_total", "files_total", "bytes_copied", "files_copied")
+
+
 def _serialize_error_details(error_payload: Any) -> str | None:
     if error_payload is None:
         return None
@@ -397,17 +402,11 @@ def _handle_failed_callback(
     error_message = cast(str | None, callback_data.get("error_message"))
     error_details_payload = callback_data.get("error_details")
 
-    operation.status = LifecycleOperationStatus.FAILED
-    operation.error_message = error_message or "Tools API reported operation failure."
-    operation.error_details = _serialize_error_details(error_details_payload)
-    operation.finished_at = callback_data["finished_at"]
-    operation.save(
-        update_fields=[
-            "status",
-            "error_message",
-            "error_details",
-            "finished_at",
-        ]
+    mark_operation_failed(
+        operation,
+        error_message=error_message or "Tools API reported operation failure.",
+        error_details=_serialize_error_details(error_details_payload),
+        finished_at=callback_data["finished_at"],
     )
     _transition_project_to_error(project_data)
 
@@ -457,18 +456,20 @@ def _handle_verified_success(
             _verified_target_state(operation.type), operation=operation
         )
     except ValueError as error:
-        operation.status = LifecycleOperationStatus.FAILED
-        operation.error_message = "Project lifecycle transition failed."
-        operation.error_details = str(error)
+        mark_operation_failed(
+            operation,
+            error_message="Project lifecycle transition failed.",
+            error_details=str(error),
+            finished_at=callback_data["finished_at"],
+            extra_update_fields=_COPY_COUNTER_FIELDS,
+        )
         _transition_project_to_error(project_data)
+        return
 
     operation.save(
         update_fields=[
             "status",
-            "bytes_total",
-            "files_total",
-            "bytes_copied",
-            "files_copied",
+            *_COPY_COUNTER_FIELDS,
             "error_message",
             "error_details",
             "finished_at",
@@ -495,20 +496,11 @@ def _handle_verification_failure(
             "files_copied": files_copied,
         },
     }
-    operation.status = LifecycleOperationStatus.FAILED
-    operation.error_message = "Verification failed."
-    operation.error_details = json.dumps(verification_error, sort_keys=True)
-    operation.finished_at = finished_at
-    operation.save(
-        update_fields=[
-            "status",
-            "bytes_total",
-            "files_total",
-            "bytes_copied",
-            "files_copied",
-            "error_message",
-            "error_details",
-            "finished_at",
-        ]
+    mark_operation_failed(
+        operation,
+        error_message="Verification failed.",
+        error_details=json.dumps(verification_error, sort_keys=True),
+        finished_at=finished_at,
+        extra_update_fields=_COPY_COUNTER_FIELDS,
     )
     _transition_project_to_error(project_data)

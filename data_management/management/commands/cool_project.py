@@ -54,10 +54,7 @@ class Command(BaseCommand):
                 )
             )
         else:
-            operation.status = LifecycleOperationStatus.FAILED
-            operation.finished_at = timezone.now()
-            operation.error_message = "Cooling scheduler failed to dispatch operation."
-            operation.save(update_fields=["status", "finished_at", "error_message"])
+            # _dispatch_cooling_operation already marked the operation FAILED.
             self.stdout.write(
                 self.style.ERROR(
                     "Cooling scheduler failed to dispatch project=%s slug=%s operation=%s."  # pylint: disable=line-too-long
