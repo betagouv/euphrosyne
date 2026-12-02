@@ -16,6 +16,7 @@ from euphro_tools.project_data import (
 )
 from lab.models import Project
 
+from .failures import mark_operation_failed
 from .models import (
     FromDataDeletionStatus,
     LifecycleOperation,
@@ -405,17 +406,8 @@ def _mark_operation_start_failed(
         operation = LifecycleOperation.objects.select_for_update().get(
             operation_id=operation_id
         )
-        operation.status = LifecycleOperationStatus.FAILED
-        operation.error_message = error_message
-        operation.error_details = error_details
-        operation.finished_at = timezone.now()
-        operation.save(
-            update_fields=[
-                "status",
-                "error_message",
-                "error_details",
-                "finished_at",
-            ]
+        mark_operation_failed(
+            operation, error_message=error_message, error_details=error_details
         )
 
 

@@ -30,6 +30,9 @@ def test_every_10_minutes_job_command(mock_call_command):
             for call in mock_call_command.call_args_list
         )
 
+    if apps.is_installed("data_management"):
+        mock_call_command.assert_any_call("reconcile_lifecycle_operations")
+
 
 @pytest.mark.django_db
 @mock.patch("lab.management.commands.every_10_minutes_job.management.call_command")
@@ -52,6 +55,11 @@ def test_every_10_minutes_job_command_without_radiation_protection(
     assert not any(
         call[0][0] == "send_electrical_signature_processes"
         for call in mock_call_command.call_args_list
+    )
+
+    # Nor is the data_management command, whose app is not installed either
+    assert mock.call("reconcile_lifecycle_operations") not in (
+        mock_call_command.call_args_list
     )
 
 
