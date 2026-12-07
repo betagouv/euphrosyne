@@ -1181,6 +1181,10 @@ msgstr "Redimensionnement de l'image"
 msgid "This object has already been added to the run."
 msgstr "Cet objet a déjà été ajouté à ce run."
 
+#: lab/measuring_points/api/serializers.py
+msgid "This object group is not part of the run."
+msgstr "Ce groupe d'objets ne fait pas partie de ce run."
+
 #, python-format
 msgid "%s import"
 msgstr "Import %s"

@@ -10,7 +10,9 @@ from euphro_auth.models import User
 from shared.view_mixins import StaffUserRequiredMixin
 
 if typing.TYPE_CHECKING:
-    from lab.models import Project
+    from django.db.models import QuerySet
+
+    from lab.models import Project, Run
 
 
 class LabRole(enum.IntEnum):
@@ -42,6 +44,19 @@ def get_user_permission_group(request: HttpRequest, project: "Project") -> LabRo
 
 def is_lab_admin(user: User | AnonymousUser) -> bool:
     return bool(user.is_superuser or getattr(user, "is_lab_admin", None))
+
+
+def get_accessible_runs(user: User | AnonymousUser) -> "QuerySet[Run]":
+    """Runs the user may act on: all of them for lab admins, otherwise
+    the runs of projects the user is a member of."""
+    from lab.models import Run  # pylint: disable=import-outside-toplevel
+
+    runs = Run.objects.all()
+    if is_lab_admin(user):
+        return runs
+    if user.is_anonymous:
+        return runs.none()
+    return runs.filter(project__members__id=user.id).distinct()
 
 
 def is_project_leader(user: User, project: "Project") -> bool:

@@ -3,11 +3,13 @@ from typing import Any
 
 from django.contrib.admin import site
 from django.contrib.admin.options import IS_POPUP_VAR
+from django.core.exceptions import PermissionDenied
 from django.forms import ModelForm
 from django.template.response import TemplateResponse
 from django.utils.translation import gettext_lazy as _
 from django.views.generic.edit import CreateView
 
+from lab.permissions import get_accessible_runs
 from shared.view_mixins import StaffUserRequiredMixin
 
 from . import forms
@@ -22,6 +24,19 @@ def object_import_view_factory(form_class: type[forms.ObjectGroupImportBaseForm]
         def __init__(self, **kwargs):
             self.form_class = form_class
             super().__init__(**kwargs)
+
+        def dispatch(self, request, *args, **kwargs):
+            run_id = request.GET.get("run")
+            if (
+                run_id
+                and request.user.is_staff
+                and (
+                    not run_id.isdigit()
+                    or not get_accessible_runs(request.user).filter(pk=run_id).exists()
+                )
+            ):
+                raise PermissionDenied
+            return super().dispatch(request, *args, **kwargs)
 
         def form_valid(self, form: ModelForm):
             if IS_POPUP_VAR in self.request.POST:

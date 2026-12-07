@@ -6,6 +6,7 @@ from typing import Any, Mapping, Optional
 from django.contrib import admin
 from django.contrib.admin import ModelAdmin
 from django.contrib.admin.views.main import IS_POPUP_VAR  # type: ignore[attr-defined]
+from django.core.exceptions import PermissionDenied
 from django.core.files.uploadedfile import UploadedFile
 from django.db.models import Count, QuerySet
 from django.forms import BaseInlineFormSet, ModelForm, ValidationError
@@ -19,7 +20,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext_lazy as _
 
 from lab.models import Project, Run
-from lab.permissions import is_lab_admin
+from lab.permissions import get_accessible_runs, is_lab_admin
 
 from .csv_upload import CSVParseError, parse_csv
 from .forms import (
@@ -372,11 +373,26 @@ class ObjectGroupAdmin(ModelAdmin):
     ) -> None:
         super().save_model(request, obj, form, change)
         if not change and request.POST.get(IS_POPUP_VAR) and "run" in request.GET:
-            try:
-                run = Run.objects.get(pk=request.GET["run"])
-            except Run.DoesNotExist:
-                return
-            obj.runs.add(run)
+            run = self._get_request_run(request)
+            if run:
+                obj.runs.add(run)
+
+    @staticmethod
+    def _get_request_run(request: HttpRequest) -> Run | None:
+        """Return the run given in the query string, if the user can access it.
+
+        Raise PermissionDenied when the run exists but belongs to a project
+        the user is not a member of."""
+        run_id = request.GET.get("run")
+        if not run_id:
+            return None
+        try:
+            run = Run.objects.filter(pk=run_id).first()
+        except ValueError:
+            return None
+        if run and not get_accessible_runs(request.user).filter(pk=run.pk).exists():
+            raise PermissionDenied
+        return run
 
     def changeform_view(
         self,
@@ -390,11 +406,9 @@ class ObjectGroupAdmin(ModelAdmin):
         )
         are_objects_differentiated = self.get_are_objects_differentiated(request, obj)
 
-        run_id = request.GET.get("run")
+        request_run = self._get_request_run(request)
         run = (
-            Run.objects.filter(id=run_id).values("id", "label").first()
-            if run_id
-            else None
+            {"id": request_run.id, "label": request_run.label} if request_run else None
         )
 
         return super().changeform_view(
