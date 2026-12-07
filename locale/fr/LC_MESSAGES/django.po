@@ -984,6 +984,21 @@ msgstr "Données personnelles et cookies"
 msgid "The online board to track your %(aglae_tag)s search projects"
 msgstr "L'outil en ligne pour gérer vos projets de recherche %(aglae_tag)s"
 
+#, python-format
+msgid "Files are only accepted in the %(field)s field."
+msgstr "Les fichiers ne sont acceptés que dans le champ %(field)s."
+
+#, python-format
+msgid "At most %(count)d files can be attached."
+msgstr "%(count)d fichiers au plus peuvent être joints."
+
+#, python-format
+msgid "Attached files must not exceed %(size)s."
+msgstr "Les fichiers joints ne doivent pas dépasser %(size)s."
+
+msgid "Only images can be attached."
+msgstr "Seules des images peuvent être jointes."
+
 msgid "This user is already a participant in the project."
 msgstr "Cet utilisateur est déjà un participant du projet."
 

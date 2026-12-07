@@ -2,6 +2,7 @@ from unittest import mock
 
 import pytest
 from django.test import Client, override_settings
+from rest_framework.throttling import SimpleRateThrottle
 
 from euphro_auth.tests.oidc import tools_api_backend_token
 from lab.tests import factories as lab_factories
@@ -143,3 +144,61 @@ def test_data_access_event_create():
 
     assert response.status_code == 201
     assert data_request.data_access_events.count() == 1
+
+
+@pytest.mark.django_db
+@override_settings(DATA_REQUEST_ALLOWED_ORIGINS=[ALLOWED_ORIGIN])
+def test_create_view_is_rate_limited_per_client(monkeypatch):
+    monkeypatch.setattr(
+        SimpleRateThrottle,
+        "THROTTLE_RATES",
+        {"data_request": "2/hour", "data_request_recipient": None},
+    )
+    client = Client()
+    with mock.patch(
+        "data_request.api_views.send_data_request_created_email"
+    ) as send_mail_mock:
+        statuses = [
+            client.post(
+                "/api/data-request/",
+                data={
+                    **_valid_data_request_payload(),
+                    "user_email": f"dev{index}@witold.fr",
+                },
+                headers={"Origin": ALLOWED_ORIGIN},
+            ).status_code
+            for index in range(3)
+        ]
+
+    assert statuses == [201, 201, 429]
+    assert send_mail_mock.call_count == 2
+
+
+@pytest.mark.django_db
+@override_settings(DATA_REQUEST_ALLOWED_ORIGINS=[ALLOWED_ORIGIN])
+def test_create_view_is_rate_limited_per_recipient(monkeypatch):
+    monkeypatch.setattr(
+        SimpleRateThrottle,
+        "THROTTLE_RATES",
+        {"data_request": None, "data_request_recipient": "1/day"},
+    )
+    with mock.patch(
+        "data_request.api_views.send_data_request_created_email"
+    ) as send_mail_mock:
+        statuses = [
+            # A different client address each time, same recipient.
+            Client(REMOTE_ADDR=f"203.0.113.{index}")
+            .post(
+                "/api/data-request/",
+                data={
+                    **_valid_data_request_payload(),
+                    "user_email": " Dev@Witold.fr" if index else "dev@witold.fr",
+                },
+                headers={"Origin": ALLOWED_ORIGIN},
+            )
+            .status_code
+            for index in range(2)
+        ]
+
+    assert statuses == [201, 429]
+    assert send_mail_mock.call_count == 1
