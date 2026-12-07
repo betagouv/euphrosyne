@@ -526,6 +526,18 @@ class TestRunAdminScheduleAction(TestCase):
         )
         assert '<form id="schedule-modal-form"' in resp.content.decode()
 
+    def test_schedule_modal_is_not_rendered_when_adding(self):
+        self.client.force_login(self.admin_user)
+
+        response = self.client.get(
+            reverse("admin:lab_run_add") + f"?project={self.project.id}"
+        )
+        html = response.content.decode()
+
+        assert response.status_code == 200
+        assert "schedule_modal" not in response.context
+        assert "run-schedule-modal" not in html
+
     def _render_change_view(self, user):
         request = RequestFactory().get(
             reverse("admin:lab_run_change", args=[self.run.id])

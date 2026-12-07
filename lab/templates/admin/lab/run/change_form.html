@@ -20,7 +20,9 @@
 
 {% block content %}
 
+{% if schedule_modal %}
 {% include "admin/lab/run/schedule_modal.html" %}
+{% endif %}
 
 <div class="fr-container">
     {% project_tabs project.id request %}
