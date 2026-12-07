@@ -619,6 +619,13 @@ msgstr "Vous êtes connecté en tant que {}."
 msgid "Reset two-factor authentication"
 msgstr "Réinitialiser l’authentification à deux facteurs"
 
+msgid ""
+"Your two-factor authentication can no longer be verified. Contact an "
+"administrator to reset it."
+msgstr ""
+"Votre authentification à deux facteurs ne peut plus être vérifiée. "
+"Contactez un administrateur pour la réinitialiser."
+
 msgid "You do not have permission to reset two-factor authentication."
 msgstr ""
 "Vous n’avez pas la permission de réinitialiser l’authentification à deux "

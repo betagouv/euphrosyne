@@ -76,19 +76,21 @@ def end_sessions(user: User, keep: str | None = None) -> int:
     return ended
 
 
-def remove_unreadable_factors(user: User) -> None:
-    """Remove TOTP factors whose secret can no longer be decrypted, after a
-    SECRET_KEY change: the user then sets up a new factor."""
+def has_unreadable_factor(user: User) -> bool:
+    """Whether a TOTP secret of the user can no longer be decrypted, after a
+    SECRET_KEY change. The factor is kept: sign-in is refused until a
+    superuser resets it (admin or ``reset_mfa``)."""
     for authenticator in Authenticator.objects.filter(
         user_id=user.pk, type=Authenticator.Type.TOTP
     ):
         if not is_readable(authenticator.data["secret"]):
-            authenticator.delete()
             logger.warning(
-                "MFA TOTP of user %s removed: its secret cannot be decrypted "
-                "with the current SECRET_KEY",
+                "Sign-in of user %s refused: their MFA TOTP secret cannot be "
+                "decrypted with the current SECRET_KEY",
                 user.pk,
             )
+            return True
+    return False
 
 
 def remove_factors(user: User) -> int:

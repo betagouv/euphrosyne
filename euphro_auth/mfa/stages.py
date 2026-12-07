@@ -1,6 +1,9 @@
+from allauth.core.internal.httpkit import headed_redirect_response
 from allauth.mfa.stages import AuthenticateStage
+from django.contrib import messages
+from django.utils.translation import gettext as _
 
-from .services import is_mfa_required, remove_unreadable_factors
+from .services import has_unreadable_factor, is_mfa_required
 
 
 class AdminAuthenticateStage(AuthenticateStage):
@@ -8,9 +11,17 @@ class AdminAuthenticateStage(AuthenticateStage):
     (administrators, unless MFA_ADMIN_REQUIRED is off)."""
 
     def handle(self) -> tuple:
-        if is_mfa_required(self.login.user):
-            # After a SECRET_KEY change: the user sets up a new factor.
-            remove_unreadable_factors(self.login.user)
+        if is_mfa_required(self.login.user) and has_unreadable_factor(self.login.user):
+            # The factor cannot be checked (e.g. after a SECRET_KEY change):
+            # refuse the sign-in until a superuser resets the factor.
+            messages.error(
+                self.request,
+                _(
+                    "Your two-factor authentication can no longer be verified. "
+                    "Contact an administrator to reset it."
+                ),
+            )
+            return headed_redirect_response("account_login"), False
         return super().handle()
 
     def _should_handle(self, request) -> bool:

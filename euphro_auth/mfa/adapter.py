@@ -4,8 +4,9 @@ allauth stores each TOTP secret in ``Authenticator.data["secret"]`` and passes
 it through its MFA adapter's ``encrypt``/``decrypt`` hooks. Secrets are
 encrypted with Fernet (AES-128-CBC and HMAC-SHA256), with a key derived from
 SECRET_KEY. SECRET_KEY_FALLBACKS are deliberately not used: after a SECRET_KEY
-change, the secrets can no longer be read and administrators set up a new
-factor at their next sign-in."""
+change, the secrets can no longer be read and administrators cannot sign in
+until a superuser resets their factor (admin or ``reset_mfa``); they then set
+up a new factor at their next sign-in."""
 
 import base64
 

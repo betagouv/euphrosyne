@@ -13,6 +13,7 @@ from allauth.mfa.totp.internal.auth import (
 from allauth.socialaccount.models import SocialAccount
 from django.contrib import auth
 from django.contrib.admin.models import LogEntry
+from django.contrib.messages import get_messages
 from django.core import mail
 from django.core.management import CommandError, call_command
 from django.test import Client
@@ -20,6 +21,7 @@ from django.urls import reverse
 
 from euphro_auth.mfa.adapter import MFAAdapter
 from euphro_auth.mfa.conf import parse_mfa_admin_required, warn_if_mfa_disabled
+from euphro_auth.mfa.services import remove_factors
 from orcid_oauth.tests.helpers import orcid_callback, start_orcid_login
 
 from .factories import LabAdminUserFactory, StaffUserFactory
@@ -570,18 +572,31 @@ def test_unencrypted_secret_is_refused():
         MFAAdapter().decrypt(generate_totp_secret())
 
 
-def test_secret_key_change_sends_administrators_back_to_enrollment(
+def test_secret_key_change_refuses_sign_in_until_reset(
     client, admin_user, settings, caplog
 ):
     enroll(admin_user)
     settings.SECRET_KEY = "another-secret-key"
 
     with caplog.at_level(logging.WARNING, logger="euphro_auth.mfa.services"):
-        assert password_login(client, admin_user).status_code == 302
-    assert auth.get_user(client).pk == admin_user.pk
-    assert not Authenticator.objects.exists()
+        response = password_login(client, admin_user)
+    assert response.status_code == 302
+    assert response.headers["Location"] == reverse("account_login")
+    assert not auth.get_user(client).is_authenticated
+    assert Authenticator.objects.filter(user=admin_user).count() == 1
     assert (
-        f"MFA TOTP of user {admin_user.pk} removed: its secret cannot be "
+        f"Sign-in of user {admin_user.pk} refused: their MFA TOTP secret cannot be "
         "decrypted with the current SECRET_KEY" in caplog.messages
     )
+    assert [str(message) for message in get_messages(response.wsgi_request)] == [
+        "Votre authentification à deux facteurs ne peut plus être vérifiée. "
+        "Contactez un administrateur pour la réinitialiser."
+    ]
+    assert "ne peut plus être vérifiée" in client.get(LOGIN_URL).content.decode()
+    # Enrollment stays out of reach.
+    assert_mfa_gate(client, ACTIVATE_URL, LOGIN_URL)
+
+    remove_factors(admin_user)
+    assert password_login(client, admin_user).status_code == 302
+    assert auth.get_user(client).pk == admin_user.pk
     assert_mfa_gate(client, PROJECTS_URL, ACTIVATE_URL)
