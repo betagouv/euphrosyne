@@ -1,13 +1,16 @@
 import datetime
 from unittest import mock
+from urllib.parse import quote
 
 import pytest
+from django.template.loader import render_to_string
 
 from certification.certifications.tests import factories as certification_factories
 from certification.models import Certification
 from lab.tests import factories
 
 from ..models import CertificationNotification, NotificationType
+from ..tokens import get_invited_user
 
 PATH_TO_COMPLETE = "path/to/complete"
 PATH_TO_SUCCESS = "path/to/success"
@@ -147,3 +150,44 @@ def test_send_notification(certification: Certification):
 
         assert notification.is_sent
         mock_fn.assert_called_once()
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "type_of", [NotificationType.INVITATION_TO_COMPLETE, NotificationType.RETRY]
+)
+def test_get_context_includes_quiz_token_of_invited_user(
+    certification: Certification, type_of: NotificationType
+):
+    notification = CertificationNotification.objects.create(
+        type_of=type_of,
+        certification=certification,
+        user=factories.StaffUserFactory(),
+    )
+
+    context = notification.get_context_for_certification()
+
+    assert (
+        get_invited_user(context["quiz_token"], certification.name) == notification.user
+    )
+    assert get_invited_user(context["quiz_token"], "other certification") is None
+
+
+@pytest.mark.django_db
+def test_invitation_email_quiz_link_carries_quiz_token(certification: Certification):
+    certification.invitation_to_complete_email_template_path = (
+        "radiation_protection/email/radioprotection_invitation.html"
+    )
+    certification.save()
+    notification = CertificationNotification.objects.create(
+        type_of=NotificationType.INVITATION_TO_COMPLETE,
+        certification=certification,
+        user=factories.StaffUserFactory(),
+    )
+    context = notification.get_context_for_certification()
+
+    html = render_to_string(
+        certification.invitation_to_complete_email_template_path, context=context
+    )
+
+    assert f"&token={quote(context['quiz_token'])}" in html

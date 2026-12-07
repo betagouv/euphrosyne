@@ -11,7 +11,7 @@
 Vous pouvez retenter le quiz en cliquant sur le bouton ci-dessous :
 </p>
 <p>
-  <a href="{{ quiz_link }}?email={{user.email}}&passing_score={{passing_score}}&nid={{notification_id}}&knownnames={% if user.first_name and user.last_name %}1{% else %}0{% endif %}"
+  <a href="{{ quiz_link }}?email={{user.email}}&passing_score={{passing_score}}&nid={{notification_id}}&knownnames={% if user.first_name and user.last_name %}1{% else %}0{% endif %}&token={{ quiz_token|urlencode }}"
      style="background:#007BFF; color:white; padding:10px 20px; border-radius:4px; text-decoration:none; font-family:Arial,sans-serif;">
     Accéder au quiz
   </a>
@@ -39,7 +39,7 @@ Une fois le cours consulté, cliquez ci-dessous pour passer le quiz :
 </p>
 
 <p>
-  <a href="{{ quiz_link }}?email={{user.email}}&passing_score={{passing_score}}&nid={{notification_id}}&knownnames={% if user.first_name and user.last_name %}1{% else %}0{% endif %}"
+  <a href="{{ quiz_link }}?email={{user.email}}&passing_score={{passing_score}}&nid={{notification_id}}&knownnames={% if user.first_name and user.last_name %}1{% else %}0{% endif %}&token={{ quiz_token|urlencode }}"
      style="background:#007BFF; color:white; padding:10px 20px; border-radius:4px; text-decoration:none; font-family:Arial,sans-serif;">
     Accéder au quiz
   </a>
@@ -64,7 +64,7 @@ Cordialement,<br/>L’équipe New AGLAE
 You can retry the quiz by clicking the button below:
 </p>
 <p>
-  <a href="{{ quiz_link }}?email={{user.email}}&passing_score={{passing_score}}&nid={{notification_id}}&knownnames={% if user.first_name and user.last_name %}1{% else %}0{% endif %}"
+  <a href="{{ quiz_link }}?email={{user.email}}&passing_score={{passing_score}}&nid={{notification_id}}&knownnames={% if user.first_name and user.last_name %}1{% else %}0{% endif %}&token={{ quiz_token|urlencode }}"
      style="background:#007BFF; color:white; padding:10px 20px; border-radius:4px; text-decoration:none; font-family:Arial,sans-serif;">
     Access Quiz
   </a>
@@ -92,7 +92,7 @@ Once you have reviewed the course, click below to take the quiz:
 </p>
 
 <p>
-  <a href="{{ quiz_link }}?email={{user.email}}&passing_score={{passing_score}}&nid={{notification_id}}&knownnames={% if user.first_name and user.last_name %}1{% else %}0{% endif %}"
+  <a href="{{ quiz_link }}?email={{user.email}}&passing_score={{passing_score}}&nid={{notification_id}}&knownnames={% if user.first_name and user.last_name %}1{% else %}0{% endif %}&token={{ quiz_token|urlencode }}"
      style="background:#007BFF; color:white; padding:10px 20px; border-radius:4px; text-decoration:none; font-family:Arial,sans-serif;">
     Access Quiz
   </a>

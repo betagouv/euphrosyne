@@ -1,5 +1,5 @@
-def get_tally_data(email: str, score: float):
-    return {
+def get_tally_data(email: str, score: float, token: str | None = None) -> dict:
+    data: dict = {
         "eventId": "a4cb511e-d513-4fa5-baee-b815d718dfd1",
         "eventType": "FORM_RESPONSE",
         "createdAt": "2023-06-28T15:00:21.889Z",
@@ -26,3 +26,13 @@ def get_tally_data(email: str, score: float):
             ],
         },
     }
+    if token is not None:
+        data["data"]["fields"].append(
+            {
+                "key": "question_token",
+                "label": "token",
+                "type": "HIDDEN_FIELDS",
+                "value": token,
+            }
+        )
+    return data

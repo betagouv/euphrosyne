@@ -5,6 +5,7 @@ from django.utils.translation import gettext_lazy as _
 
 from ..certifications.models import Certification, QuizResult
 from .emails import send_notification
+from .tokens import make_quiz_token
 
 
 class NotificationType(models.TextChoices):
@@ -73,6 +74,7 @@ class CertificationNotification(models.Model):
                     "quiz_link": next_quizz.url,
                     "passing_score": int(next_quizz.passing_score),
                     "notification_id": self.id,
+                    "quiz_token": make_quiz_token(self),
                     "invitation_type": str(self.type_of),
                     "user": self.user,
                 }

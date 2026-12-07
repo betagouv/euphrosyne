@@ -9,3 +9,9 @@ def test_tally_data():
 
     assert data.user_email == email
     assert data.score == score
+
+
+def test_tally_data_quiz_token():
+    assert TallyWebhookData.from_tally_data(get_tally_data("a", 1.0)).quiz_token is None
+    data = TallyWebhookData.from_tally_data(get_tally_data("a", 1.0, token="signed"))
+    assert data.quiz_token == "signed"

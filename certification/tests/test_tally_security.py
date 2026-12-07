@@ -13,7 +13,11 @@ from certification.certifications.models import (
     QuizCertification,
     QuizResult,
 )
-from certification.notifications.models import CertificationNotification
+from certification.notifications.models import (
+    CertificationNotification,
+    NotificationType,
+)
+from certification.notifications.tokens import make_quiz_token
 from certification.providers.tally.hooks import _validate_signature
 from certification.providers.tally.hooks import tally_webhook as provider_webhook
 from certification.providers.tally.tests._mock import get_tally_data
@@ -40,7 +44,12 @@ def _webhook_context(db, monkeypatch):  # pylint: disable=unused-argument
         certification=certification, passing_score=10, url="https://quiz.test"
     )
     user = StaffUserFactory(first_name="Original", last_name="Name")
-    payload = get_tally_data(user.email, 11)
+    invitation = CertificationNotification.objects.create(
+        user=user,
+        certification=certification,
+        type_of=NotificationType.INVITATION_TO_COMPLETE,
+    )
+    payload = get_tally_data(user.email, 11, make_quiz_token(invitation))
     payload["data"]["fields"].extend(
         [
             {
@@ -80,7 +89,9 @@ def assert_no_side_effects(user):
     user.refresh_from_db()
     assert (user.first_name, user.last_name) == ("Original", "Name")
     assert not QuizResult.objects.exists()
-    assert not CertificationNotification.objects.exists()
+    assert not CertificationNotification.objects.exclude(
+        type_of=NotificationType.INVITATION_TO_COMPLETE
+    ).exists()
 
 
 def test_exposed_webhook_accepts_signed_body(webhook_context, webhook_client):
@@ -93,7 +104,8 @@ def test_exposed_webhook_accepts_signed_body(webhook_context, webhook_client):
     assert response.status_code == 200
     assert response.json() == {"status": "success"}
     user.refresh_from_db()
-    assert (user.first_name, user.last_name) == ("Éva", "Updated")
+    # Names already set on the account are not replaced by the form answers.
+    assert (user.first_name, user.last_name) == ("Original", "Name")
     result = QuizResult.objects.get(user=user)
     assert result.score == 11
     assert result.is_passed
@@ -149,7 +161,7 @@ def test_exposed_webhook_rejects_untrusted_body(
             "certification.providers.tally.hooks.TallyWebhookData.from_tally_data"
         ) as parse,
         mock.patch(
-            "certification.providers.tally.hooks._update_user_name_with_form"
+            "certification.providers.tally.hooks._fill_missing_user_name"
         ) as update,
         mock.patch("certification.providers.tally.hooks.create_quiz_result") as create,
     ):
@@ -180,7 +192,7 @@ def test_exposed_webhook_without_secret_is_unavailable(
             "certification.providers.tally.hooks.TallyWebhookData.from_tally_data"
         ) as parse,
         mock.patch(
-            "certification.providers.tally.hooks._update_user_name_with_form"
+            "certification.providers.tally.hooks._fill_missing_user_name"
         ) as update,
         mock.patch("certification.providers.tally.hooks.create_quiz_result") as create,
     ):
