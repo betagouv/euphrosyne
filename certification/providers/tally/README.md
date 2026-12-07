@@ -22,15 +22,25 @@ the webhook signature, extracts the quiz result, and creates the corresponding
 
 The webhook payload is parsed into `TallyWebhookData`. These fields are required:
 
-- Hidden field labeled `email` (type `HIDDEN_FIELDS`) for `user_email`.
+- Hidden field labeled `token` (type `HIDDEN_FIELDS`): the signed token Euphrosyne
+  adds to the quiz link of each invitation (`&token=...`, see
+  `certification/notifications/tokens.py`). It identifies the invited account and
+  the certification; the result is attributed to that account only.
 - Calculated field labeled `Score` (type `CALCULATED_FIELDS`) for the numeric score.
 
-Optional fields used to update user names when present:
+The hidden field `email` is no longer used to identify the account.
+
+Optional fields used to complete the account name, only where it is empty (the
+quiz link sets `knownnames=0` when the account has no full name):
 
 - `First name`
 - `Last name`
 
-If the email or score is missing, the webhook returns `400`.
+If the token is missing, altered or issued for another certification, or if the
+score is missing, the webhook returns `400`.
+
+The Tally form must declare a hidden field named `token` so that Tally copies the
+URL parameter into the submission.
 
 ## Secret key and signature validation
 

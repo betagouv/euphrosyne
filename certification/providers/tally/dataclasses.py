@@ -87,6 +87,13 @@ class TallyWebhookData:
         return None
 
     @property
+    def quiz_token(self):
+        field = self._get_hidden_fields().get("token")
+        if field and isinstance(field.value, str):
+            return field.value
+        return None
+
+    @property
     def score(self):
         field = self._get_calculated_fields().get("Score")
         if field:

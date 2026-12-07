@@ -6,12 +6,12 @@ import hmac
 import json
 import logging
 
-from django.contrib.auth import get_user_model
 from django.http import HttpRequest, JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
 from certification.certifications.models import QuizCertification
+from certification.notifications.tokens import get_invited_user
 from certification.providers.tally.dataclasses import TallyWebhookData
 
 from ...certifications.results import create_quiz_result
@@ -73,22 +73,24 @@ def tally_webhook(
 
     data = TallyWebhookData.from_tally_data(json.loads(request.body))
 
-    email = data.user_email
-    if not email:
-        logger.error("Tally webhook : email is required for %s", certificate_name)
-        return JsonResponse({"error": "Email is required"}, status=400)
+    # The account is the one the quiz invitation was sent to, identified by the
+    # token Euphrosyne put in the quiz link, never by an email typed in the form.
+    user = get_invited_user(data.quiz_token, certificate_name)
+    if user is None:
+        logger.error(
+            "Tally webhook : missing or invalid quiz token for %s", certificate_name
+        )
+        return JsonResponse({"error": "Invalid quiz token"}, status=400)
     score = data.score
     if score is None:
         logger.error("Tally webhook : score is required for %s", certificate_name)
         return JsonResponse({"error": "Score is required"}, status=400)
 
-    _update_user_name_with_form(data)
-
     try:
         create_quiz_result(
             certification_name=certificate_name,
             quiz_url=quiz_url,
-            email=email,
+            user=user,
             score=score,
         )
     except Certification.DoesNotExist:
@@ -102,24 +104,30 @@ def tally_webhook(
         )
         return JsonResponse({"error": "Quiz with url not found"}, status=400)
 
+    _fill_missing_user_name(user, data)
+
     return JsonResponse({"status": "success"})
 
 
-def _update_user_name_with_form(data: TallyWebhookData):
-    """Update user name based on Tally form data."""
-    fields = data.data.fields
-    first_name = next(
-        (field.value for field in fields if field.label == "First name"), None
-    )
-    last_name = next(
-        (field.value for field in fields if field.label == "Last name"), None
-    )
+def _fill_missing_user_name(user, data: TallyWebhookData):
+    """Complete the account name with the form answers, only where it is empty.
 
-    if first_name and last_name:
-        user = get_user_model().objects.filter(email=data.user_email).first()
-        if user:
-            user.first_name = first_name  # type: ignore
-            user.last_name = last_name  # type: ignore
-            user.save()
-        else:
-            logger.warning("Tally webhook : user not found, cannot update name")
+    The form asks for the name when the account has none (`knownnames=0` in the
+    quiz link); a name already set is never changed from the form.
+    """
+    fields = data.data.fields
+    names = {
+        "first_name": next(
+            (field.value for field in fields if field.label == "First name"), None
+        ),
+        "last_name": next(
+            (field.value for field in fields if field.label == "Last name"), None
+        ),
+    }
+    updated_fields = []
+    for attribute, value in names.items():
+        if isinstance(value, str) and value.strip() and not getattr(user, attribute):
+            setattr(user, attribute, value.strip())
+            updated_fields.append(attribute)
+    if updated_fields:
+        user.save(update_fields=updated_fields)

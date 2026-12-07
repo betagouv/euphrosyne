@@ -18,9 +18,7 @@ def test_create_quiz_result_passed():
     quiz = factories.QuizCertificationFactory(certification=certification)
     factories.QuizCertificationFactory(certification=certification)
 
-    create_quiz_result(
-        certification.name, quiz.url, user.email, quiz.passing_score + 10
-    )
+    create_quiz_result(certification.name, quiz.url, user, quiz.passing_score + 10)
 
     assert QuizResult.objects.count() == 1
     result = QuizResult.objects.first()
@@ -44,9 +42,7 @@ def test_create_quiz_result_failed():
     quiz = factories.QuizCertificationFactory(certification=certification)
     factories.QuizCertificationFactory(certification=certification)
 
-    create_quiz_result(
-        certification.name, quiz.url, user.email, quiz.passing_score - 10
-    )
+    create_quiz_result(certification.name, quiz.url, user, quiz.passing_score - 10)
 
     assert QuizResult.objects.count() == 1
     result = QuizResult.objects.first()

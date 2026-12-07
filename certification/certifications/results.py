@@ -1,18 +1,15 @@
-from django.contrib.auth import get_user_model
-
 from certification.notifications.models import (
     CertificationNotification,
     NotificationType,
 )
+from euphro_auth.models import User
 
 from .models import Certification, QuizResult
 
 
 def create_quiz_result(
-    certification_name: str, quiz_url: str, email: str, score: float
+    certification_name: str, quiz_url: str, user: User, score: float
 ):
-    user = get_user_model().objects.get(email=email)
-
     certification = Certification.objects.get(name=certification_name)
     quiz = certification.quizzes.get(url=quiz_url)  # type: ignore
 
