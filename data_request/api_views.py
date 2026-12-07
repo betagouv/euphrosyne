@@ -9,12 +9,15 @@ from .models import DataAccessEvent, DataRequest
 from .permissions import DataRequestOriginPermission
 
 
+class PublicDataRunField(serializers.PrimaryKeyRelatedField):
+    """Run whose data can be requested, evaluated at each request."""
+
+    def get_queryset(self):
+        return Run.objects.only_public_data()
+
+
 class DataRequestSerializer(serializers.ModelSerializer):
-    runs = serializers.PrimaryKeyRelatedField(
-        many=True,
-        queryset=Run.objects.only_not_embargoed(),
-        allow_empty=False,
-    )
+    runs = PublicDataRunField(many=True, allow_empty=False)
 
     class Meta:
         model = DataRequest

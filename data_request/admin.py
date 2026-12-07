@@ -12,7 +12,7 @@ from euphro_tools.exceptions import EuphroToolsException
 from lab.admin.mixins import LabAdminAllowedMixin
 from lab.permissions import is_lab_admin
 
-from .data_links import send_links
+from .data_links import get_runs_without_public_data, send_links
 from .models import DataAccessEvent, DataRequest
 
 
@@ -55,8 +55,25 @@ def action_send_links(
     queryset: QuerySet[DataRequest],
 ):
     for data_request in queryset:
+        runs_without_public_data = list(get_runs_without_public_data(data_request))
+        if runs_without_public_data:
+            modeladmin.message_user(
+                request,
+                _(
+                    "No link sent to %(email)s for these runs, whose data is "
+                    "confidential or under embargo: %(runs)s"
+                )
+                % {
+                    "email": data_request.user_email,
+                    "runs": ", ".join(
+                        f"{run.label} ({run.project.name})"
+                        for run in runs_without_public_data
+                    ),
+                },
+                level=messages.WARNING,
+            )
         try:
-            send_links(data_request)
+            links_sent = send_links(data_request)
         except EuphroToolsException as error:
             modeladmin.message_user(
                 request,
@@ -68,6 +85,8 @@ def action_send_links(
                 },
                 level=messages.ERROR,
             )
+            continue
+        if not links_sent:
             continue
         data_request.sent_at = timezone.now()
         if not data_request.request_viewed:

@@ -118,6 +118,12 @@ class NotEmbargoedRun(RunFactory):
     embargo_date = NOW.date() - timedelta(days=1)
 
 
+class PublicDataRun(NotEmbargoedRun):
+    """Run of a public project, whose embargo has ended."""
+
+    project = factory.SubFactory(ProjectWithLeaderFactory, confidential=False)
+
+
 class RunReadyToAskExecFactory(RunFactory):
     # pylint: disable=no-member
     status = Run.Status.CREATED.value  # type: ignore[misc]

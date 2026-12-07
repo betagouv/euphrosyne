@@ -1,6 +1,6 @@
 import factory
 
-from lab.tests.factories import RunFactory
+from lab.tests.factories import PublicDataRun
 
 from ..models import DataRequest
 
@@ -28,4 +28,4 @@ class DataRequestWithRunsFactory(DataRequestFactory):
         if not create:
             return
         for _ in range(3):
-            obj.runs.add(RunFactory())  # pylint: disable=no-member
+            obj.runs.add(PublicDataRun())  # pylint: disable=no-member
