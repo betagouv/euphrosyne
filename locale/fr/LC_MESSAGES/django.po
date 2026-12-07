@@ -1007,6 +1007,9 @@ msgstr ""
 msgid "HDF5 Viewer"
 msgstr "Visionneur HDF5"
 
+msgid "This object group is not part of the run."
+msgstr "Ce groupe d'objets ne fait pas partie de ce run."
+
 msgid "Run"
 msgstr "Run"
 

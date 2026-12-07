@@ -4,6 +4,7 @@ from typing import Any
 from django.apps import apps
 from django.conf import settings
 from django.contrib.auth import get_user_model
+from django.db.models import Q
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from rest_framework import reverse, serializers, validators
@@ -12,6 +13,7 @@ from euphro_auth.emails import send_invitation_email
 from euphro_auth.models import User
 from lab.emails import send_project_invitation_email
 from lab.participations.models import Employer, Institution, Participation
+from lab.permissions import is_lab_admin
 
 from ..models import Project, Run
 from ..objects.models import ExternalObjectReference, ObjectGroup, RunObjetGroupImage
@@ -172,8 +174,30 @@ class AvailableObjectGroupSerializer(_RunObjectGroupObjectGroupSerializer):
     pass
 
 
+class _RunAttachableObjectGroupField(serializers.PrimaryKeyRelatedField):
+    """Object groups that may be attached to the run given in the URL.
+
+    Lab admins may attach any object group. Other users may attach object
+    groups already used in the run's project, or object groups not yet
+    attached to any run (freshly created ones)."""
+
+    def get_queryset(self):
+        queryset = ObjectGroup.objects.all()
+        request = self.context.get("request")
+        if request is not None and is_lab_admin(request.user):
+            return queryset
+        project_id = (
+            Run.objects.filter(id=self.context["view"].kwargs["run_id"])
+            .values_list("project_id", flat=True)
+            .first()
+        )
+        return queryset.filter(
+            Q(runs__isnull=True) | Q(runs__project_id=project_id)
+        ).distinct()
+
+
 class RunObjectGroupCreateSerializer(serializers.ModelSerializer):
-    objectgroup = serializers.PrimaryKeyRelatedField(queryset=ObjectGroup.objects.all())
+    objectgroup = _RunAttachableObjectGroupField()
 
     class Meta:
         model = Run.run_object_groups.through

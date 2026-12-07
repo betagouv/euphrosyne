@@ -87,7 +87,8 @@ def test_run_object_group_view_perform_create_when_admin(run: models.Run):
 
     objectgroup = factories.ObjectGroupFactory()
     serializer = serializers.RunObjectGroupCreateSerializer(
-        data={"objectgroup": objectgroup.id}
+        data={"objectgroup": objectgroup.id},
+        context={"request": view.request, "view": view},
     )
     serializer.is_valid()
 
@@ -108,7 +109,8 @@ def test_run_object_group_view_perform_create_when_member(run: models.Run):
 
     objectgroup = factories.ObjectGroupFactory()
     serializer = serializers.RunObjectGroupCreateSerializer(
-        data={"objectgroup": objectgroup.id}
+        data={"objectgroup": objectgroup.id},
+        context={"request": view.request, "view": view},
     )
     serializer.is_valid()
 
@@ -128,7 +130,8 @@ def test_run_object_group_view_perform_create_when_not_member(run: models.Run):
 
     objectgroup = factories.ObjectGroupFactory()
     serializer = serializers.RunObjectGroupCreateSerializer(
-        data={"objectgroup": objectgroup.id}
+        data={"objectgroup": objectgroup.id},
+        context={"request": view.request, "view": view},
     )
     serializer.is_valid()
 
