@@ -409,6 +409,14 @@ msgid "Accept request(s) (send download links)"
 msgstr "Accepter les demandes (envoyer les liens de téléchargement)"
 
 #, python-format
+msgid ""
+"No link sent to %(email)s for these runs, whose data is confidential or "
+"under embargo: %(runs)s"
+msgstr ""
+"Aucun lien envoyé à %(email)s pour ces runs, dont les données sont "
+"confidentielles ou sous embargo : %(runs)s"
+
+#, python-format
 msgid "Error sending links to %(email)s for %(data_request)s: %(error)s"
 msgstr ""
 "Une erreur est survenue lors de l'envoi des liens à %(email)s pour "

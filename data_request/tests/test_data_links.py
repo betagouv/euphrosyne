@@ -3,6 +3,12 @@ from unittest import mock
 
 from django.test import TestCase
 
+from lab.tests.factories import (
+    ProjectWithLeaderFactory,
+    PublicDataRun,
+    RunFactory,
+)
+
 from ..data_links import NUM_DAYS_VALID, send_links
 from . import factories
 
@@ -30,8 +36,10 @@ class DataLinksTestCase(TestCase):
         now = datetime.datetime.now()
         expiration = now + datetime.timedelta(days=NUM_DAYS_VALID)
 
-        with mock.patch("data_request.data_links.datetime.datetime") as datetime_mock:
-            datetime_mock.now.return_value = now
+        # Patch the module reference only: the ORM relies on the real class.
+        with mock.patch("data_request.data_links.datetime") as datetime_mock:
+            datetime_mock.timedelta = datetime.timedelta
+            datetime_mock.datetime.now.return_value = now
             send_links(dr)
             # data_type raw_data
             assert (
@@ -41,7 +49,7 @@ class DataLinksTestCase(TestCase):
     def test_send_data_email_context(self):
         dr = factories.DataRequestFactory()
         dr.runs.add(
-            factories.RunFactory(project__name="Project 1", label="Run 1"),
+            PublicDataRun(project__name="Project 1", label="Run 1"),
         )
 
         send_links(dr)
@@ -70,3 +78,30 @@ class DataLinksTestCase(TestCase):
         assert (
             len(self.send_data_email_mock.call_args_list[0][1]["context"]["links"]) == 3
         )
+
+    def test_send_links_skips_runs_without_public_data(self):
+        public_run = PublicDataRun(project__name="Public", label="Public run")
+        confidential_run = PublicDataRun(
+            project__name="Confidential", project__confidential=True
+        )
+        embargoed_run = RunFactory(project=ProjectWithLeaderFactory())
+        dr = factories.DataRequestFactory()
+        dr.runs.add(public_run, confidential_run, embargoed_run)
+
+        assert send_links(dr) is True
+
+        links = self.send_data_email_mock.call_args_list[0][1]["context"]["links"]
+        assert {link["name"] for link in links} == {"Public run (Public)"}
+        assert {call.args[:2] for call in self.fetch_token_mock.call_args_list} == {
+            (public_run.project.slug, public_run.label)
+        }
+
+    def test_send_links_sends_nothing_when_no_run_has_public_data(self):
+        dr = factories.DataRequestFactory()
+        dr.runs.add(PublicDataRun(project__confidential=True))
+
+        assert send_links(dr) is False
+
+        self.fetch_token_mock.assert_not_called()
+        self.generate_download_url_mock.assert_not_called()
+        self.send_data_email_mock.assert_not_called()

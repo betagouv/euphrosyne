@@ -7,6 +7,7 @@ from django.utils import timezone
 
 from euphro_auth.tests import factories as auth_factories
 from euphro_tools.exceptions import EuphroToolsException
+from lab.tests.factories import PublicDataRun
 
 from ..admin import BeenSeenListFilter, DataRequestAdmin, action_send_links
 from ..models import DataRequest
@@ -48,6 +49,20 @@ class TestAdminActionSendLink(TestCase):
         dr.refresh_from_db()
         assert dr.sent_at is None
         assert dr.request_viewed is False
+
+    def test_send_links_when_no_run_has_public_data(self):
+        model_admin_mock = mock.MagicMock()
+        dr = factories.DataRequestFactory(sent_at=None, request_viewed=False)
+        dr.runs.add(PublicDataRun(project__confidential=True))
+        self.send_links_mock.return_value = False
+
+        action_send_links(
+            model_admin_mock, RequestFactory(), DataRequest.objects.filter(id=dr.id)
+        )
+
+        model_admin_mock.message_user.assert_called_once()
+        dr.refresh_from_db()
+        assert dr.sent_at is None
 
 
 class TestAdminFilterBeenSeen(TestCase):

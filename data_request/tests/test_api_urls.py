@@ -22,7 +22,7 @@ BASE_BODY_DATA = {
 def _valid_data_request_payload():
     return {
         **BASE_BODY_DATA,
-        "runs": [lab_factories.NotEmbargoedRun().id],
+        "runs": [lab_factories.PublicDataRun().id],
     }
 
 

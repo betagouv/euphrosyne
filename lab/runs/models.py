@@ -19,6 +19,19 @@ class RunManager(models.Manager):
     def only_not_embargoed(self):
         return super().get_queryset().filter(embargo_date__lte=timezone.now())
 
+    def only_public_data(self):
+        """Runs whose data can be shared outside the project.
+
+        Same rule as the catalog: the project is public (not confidential, leader
+        has accepted the terms of use) and the run embargo has ended.
+        """
+        # pylint: disable=import-outside-toplevel
+        from lab.projects.models import Project
+
+        return self.only_not_embargoed().filter(
+            project__in=Project.objects.only_public()
+        )
+
 
 class Run(TimestampedModel, MethodModelClass, RunMetadataModelClass):  # type: ignore
     class Meta:
