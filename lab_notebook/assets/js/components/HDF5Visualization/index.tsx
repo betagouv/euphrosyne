@@ -1,5 +1,5 @@
 import { Suspense, useMemo } from "react";
-import { H5GroveProvider } from "@witoldw/h5web-app";
+import { H5GroveProvider } from "@h5web/app";
 
 import { createToolsH5GroveFetcher, HDF5DatasetEntry } from "../../hdf5";
 import { ToolsFetch } from "../../../../../shared/js/euphrosyne-tools-client";

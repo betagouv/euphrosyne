@@ -1,12 +1,7 @@
 import { css, SerializedStyles } from "@emotion/react";
 import { useMemo, useState } from "react";
-import {
-  LineVis,
-  ScaleSelector,
-  ScaleType,
-  useDomain,
-} from "@witoldw/h5web-lib";
-import type { AxisScaleType, LineVisProps } from "@witoldw/h5web-lib";
+import { LineVis, ScaleSelector, ScaleType, useDomain } from "@h5web/lib";
+import type { AxisScaleType, LineVisProps } from "@h5web/lib";
 
 const spectrumHeaderStyle = css({
   alignItems: "center",
@@ -58,7 +53,10 @@ export default function HDF5SpectrumPlot({
       yScaleType === ScaleType.Log ? (value: number) => value <= 0 : undefined,
     [yScaleType],
   );
-  const domain = useDomain(dataArray, yScaleType, undefined, ignoreValue);
+  const domain = useDomain(dataArray, {
+    scaleType: yScaleType,
+    ignoreValue,
+  });
   const abscissas = useMemo(
     () => createChannelAbscissas(channels, isXLogScale),
     [channels, isXLogScale],

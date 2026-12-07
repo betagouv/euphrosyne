@@ -1,11 +1,12 @@
-import { Suspense, use } from "react";
+import { Suspense } from "react";
 import {
   assertArrayShape,
   assertDataset,
   assertNumericType,
   useDataContext,
   useEntity,
-} from "@witoldw/h5web-app";
+  useSuspenseQueries,
+} from "@h5web/app";
 
 import { HDF5DatasetEntry } from "../../hdf5";
 import HDF5DataLoadingIndicator from "../HDF5DataLoadingIndicator";
@@ -33,17 +34,20 @@ export function HDF5SpectrumContent({ entry }: { entry: HDF5DatasetEntry }) {
   assertArrayShape(dataset, "Expected selected HDF5 entry to be an array.");
   assertNumericType(dataset, "Expected selected HDF5 entry to be numeric.");
 
-  if (dataset.shape.length !== 1) {
+  if (dataset.shape.dims.length !== 1) {
     throw new Error(
       "Expected selected HDF5 entry to be a one-dimensional array.",
     );
   }
 
-  const { attrValuesStore } = useDataContext();
+  const { queries } = useDataContext();
   const group = useEntity(entry.groupPath);
+  const [{ data: groupAttrs }, { data: datasetAttrs }] = useSuspenseQueries({
+    queries: [queries.attrValues(group), queries.attrValues(dataset)],
+  });
   const metadataRows = buildSpectrumMetadataRows(entry, {
-    ...use(attrValuesStore.get(group)),
-    ...use(attrValuesStore.get(dataset)),
+    ...groupAttrs,
+    ...datasetAttrs,
   });
 
   return (
