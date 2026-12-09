@@ -1,4 +1,5 @@
 import logging
+import os
 from types import SimpleNamespace
 from unittest import mock
 
@@ -36,6 +37,9 @@ def pytest_configure(config):  # pylint: disable=unused-argument
             },
         },
     ).enable()
+    # WhiteNoise warns on every request when STATIC_ROOT is missing, which it
+    # is without collectstatic.
+    os.makedirs(settings.STATIC_ROOT, exist_ok=True)
 
 
 @pytest.fixture(autouse=True)
