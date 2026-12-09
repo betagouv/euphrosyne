@@ -9,6 +9,7 @@ from django.core.management import call_command
 from django.test.utils import override_settings
 from django.utils import timezone
 
+from data_management import scheduler
 from data_management.models import (
     FromDataDeletionStatus,
     LifecycleOperation,
@@ -330,3 +331,29 @@ def test_command_runs_scheduler(capsys):
 
     scheduler_mock.assert_called_once_with()
     assert "Triggered 3 operation(s)" in capsys.readouterr().out
+
+
+@pytest.mark.django_db
+@override_settings(DATA_SOURCE_DELETION_ENABLE=True)
+def test_scheduler_does_not_retry_deletion_failed_after_selection(caplog):
+    # Another run (or the admin action) fails the deletion between selection
+    # and the locked re-check: the scheduler must not request it again.
+    operation = create_operation()
+    real_trigger = scheduler.trigger_from_data_deletion
+
+    def fail_then_trigger(operation_id, **kwargs):
+        LifecycleOperation.objects.filter(operation_id=operation_id).update(
+            from_data_deletion_status=FromDataDeletionStatus.FAILED
+        )
+        return real_trigger(operation_id, **kwargs)
+
+    with mock.patch.object(
+        scheduler, "trigger_from_data_deletion", side_effect=fail_then_trigger
+    ), caplog.at_level(logging.INFO, logger="data_management.scheduler"):
+        triggered, delete_mock = run_scheduler()
+
+    operation.refresh_from_db()
+    assert triggered == 0
+    delete_mock.assert_not_called()
+    assert operation.from_data_deletion_status == FromDataDeletionStatus.FAILED
+    assert "outcome=skipped" in caplog.text

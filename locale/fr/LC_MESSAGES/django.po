@@ -333,6 +333,13 @@ msgstr ""
 "encore été demandée ou après une tentative échouée."
 
 msgid ""
+"Source data deletion previously failed and must be requested manually after "
+"review."
+msgstr ""
+"La suppression des données source a déjà échoué et doit être relancée "
+"manuellement après vérification."
+
+msgid ""
 "Cannot delete source data because the retained copy could not be verified. "
 "Check that the lifecycle operation reported a file count and total size, "
 "then try again."

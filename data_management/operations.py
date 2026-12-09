@@ -97,13 +97,20 @@ def trigger_from_data_deletion(
     operation_id: uuid.UUID | str,
     *,
     post_function: Callable[..., requests.Response] | None = None,
+    allow_failed: bool = True,
 ) -> LifecycleOperation:
+    """Request deletion of the source copy of a succeeded lifecycle operation.
+
+    ``allow_failed=False`` refuses operations whose previous deletion failed.
+    The check runs on the locked row, so automatic callers cannot retry a
+    deletion that failed after they selected the operation.
+    """
     with transaction.atomic():
         operation = _get_locked_lifecycle_operation(operation_id)
         if operation is None:
             raise LifecycleOperation.DoesNotExist
 
-        _ensure_from_data_deletion_allowed(operation)
+        _ensure_from_data_deletion_allowed(operation, allow_failed=allow_failed)
 
         operation.from_data_deletion_status = FromDataDeletionStatus.RUNNING
         operation.from_data_deletion_error = None
@@ -305,10 +312,26 @@ def _has_active_operation(project_data: ProjectData) -> bool:
     ).exists()
 
 
-def _ensure_from_data_deletion_allowed(operation: LifecycleOperation) -> None:
+def _ensure_from_data_deletion_allowed(
+    operation: LifecycleOperation,
+    *,
+    allow_failed: bool = True,
+) -> None:
     if operation.status != LifecycleOperationStatus.SUCCEEDED:
         raise FromDataDeletionNotAllowedError(
             _("Lifecycle operation must have status succeeded."),
+            operation=operation,
+        )
+
+    if (
+        not allow_failed
+        and operation.from_data_deletion_status == FromDataDeletionStatus.FAILED
+    ):
+        raise FromDataDeletionNotAllowedError(
+            _(
+                "Source data deletion previously failed and must be requested "
+                "manually after review."
+            ),
             operation=operation,
         )
 

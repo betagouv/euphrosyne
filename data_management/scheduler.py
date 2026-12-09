@@ -219,6 +219,7 @@ def _latest_operations() -> QuerySet[LifecycleOperation]:
         .order_by(
             F("operation_sort_ts").desc(nulls_last=True),
             F("finished_at").desc(nulls_last=True),
+            "-pk",
         )
         .values("operation_id")[:1]
     )
@@ -317,7 +318,7 @@ def run_source_data_deletion_scheduler(
     triggered_count = 0
     for operation in selected:
         try:
-            trigger_from_data_deletion(operation.operation_id)
+            trigger_from_data_deletion(operation.operation_id, allow_failed=False)
         except FromDataDeletionNotAllowedError as error:
             _log_source_data_deletion(
                 logging.INFO, operation, "skipped", str(error.detail)

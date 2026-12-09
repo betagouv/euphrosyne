@@ -269,3 +269,23 @@ def test_trigger_from_data_deletion_rejects_when_another_active_operation_exists
 
     assert operation.from_data_deletion_status == FromDataDeletionStatus.NOT_REQUESTED
     post_mock.assert_not_called()
+
+
+@pytest.mark.django_db
+def test_trigger_from_data_deletion_refuses_failed_when_not_allowed():
+    operation = create_operation(
+        from_data_deletion_status=FromDataDeletionStatus.FAILED,
+        from_data_deletion_error="previous error",
+    )
+
+    with mock.patch(
+        "data_management.operations.post_delete_project_source_data",
+    ) as post_mock:
+        with pytest.raises(FromDataDeletionNotAllowedError):
+            trigger_from_data_deletion(operation.operation_id, allow_failed=False)
+
+    operation.refresh_from_db()
+
+    post_mock.assert_not_called()
+    assert operation.from_data_deletion_status == FromDataDeletionStatus.FAILED
+    assert operation.from_data_deletion_error == "previous error"

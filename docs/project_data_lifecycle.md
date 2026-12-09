@@ -194,6 +194,10 @@ Operations whose deletion previously `FAILED` are never retried automatically.
 A failure usually means `euphrosyne-tools-api` found that the retained copy no
 longer matches the recorded file count and size, which needs a human. They are
 logged as skipped on every run and must be handled with the admin action.
+The scheduler calls `trigger_from_data_deletion(..., allow_failed=False)`, so
+this rule is re-checked on the locked operation row: an operation whose
+deletion fails after it was selected (overlapping run or admin action) is not
+requested again.
 
 Operational entrypoints:
 
