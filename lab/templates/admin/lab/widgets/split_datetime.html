@@ -1,7 +1,3 @@
-{% comment %}
-Not "flex-container": since Django 6.1 the admin forms.css turns that class into
-a column, which stacked the time input under the date input.
-{% endcomment %}
 <div class="split-datetime">
     <div>
         {{ date_label }} {% with widget=widget.subwidgets.0 %}{% include widget.template_name %}{% endwith %}
