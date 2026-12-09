@@ -528,6 +528,15 @@ REST_FRAMEWORK = {
         "euphro_auth.jwt.authentication.UserTokenAuthentication",
     ),
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
+    # Rates of the views that set `throttle_scope` or a throttle class. Counters
+    # are kept in the shared cache (CACHES).
+    "DEFAULT_THROTTLE_RATES": {
+        "data_request": "10/hour",
+        "data_request_recipient": "5/day",
+        "feedback": "10/hour",
+    },
+    # Client address taken from X-Forwarded-For as set by the platform router.
+    "NUM_PROXIES": 1,
 }
 
 # OpenID Connect provider (allauth.idp.oidc)
