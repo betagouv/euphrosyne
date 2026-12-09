@@ -1,22 +1,12 @@
 {% extends "admin/change_form.html" %}
 {% load i18n admin_urls static admin_modify projects %}
 
-{% block object-tools %}
-{% if change and not is_popup %}
-  <ul class="aglae-object-tools">
-    {% block object-tools-items %}
-      {% change_form_object_tools %}
-    {% endblock %}
-    {% if user.is_lab_admin %}
-    <li class="fr-ml-1w">
-        <button class="fr-btn" data-fr-opened="{{ schedule_modal.form.errors|yesno:"true,false" }}" aria-controls="{{ schedule_modal.id }}">
-            {% if original.start_date %}{% translate "Reschedule" %}{% else %}{% translate "Schedule" %}{% endif %}
-        </button>
-    </li>
-    {% endif %}
-  </ul>
-{% endif %}
-{% endblock %}
+{% comment %}
+Since Django 6.1 the object-tools block sits next to the page title, above the
+project tabs. The run tools are rendered in the content block instead, below
+the tabs and the run header, as before Django 6.1.
+{% endcomment %}
+{% block object-tools %}{% endblock %}
 
 {% block content %}
 
@@ -56,6 +46,23 @@
 
     </div>
 </div>
+
+{% if change and not is_popup %}
+<div class="fr-container">
+  <ul class="aglae-object-tools">
+    {% block object-tools-items %}
+      {% change_form_object_tools %}
+    {% endblock %}
+    {% if user.is_lab_admin %}
+    <li class="fr-ml-1w">
+        <button class="fr-btn" data-fr-opened="{{ schedule_modal.form.errors|yesno:"true,false" }}" aria-controls="{{ schedule_modal.id }}">
+            {% if original.start_date %}{% translate "Reschedule" %}{% else %}{% translate "Schedule" %}{% endif %}
+        </button>
+    </li>
+    {% endif %}
+  </ul>
+</div>
+{% endif %}
 
     {{ block.super }}
 {% endblock %}

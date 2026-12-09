@@ -556,6 +556,13 @@ class TestRunAdminScheduleAction(TestCase):
         assert 'aria-controls="schedule-modal"' in content
         assert content.count('class="aglae-object-tools"') == 1
 
+    def test_object_tools_are_rendered_below_project_tabs(self):
+        content = self._render_change_view(self.admin_user)
+
+        assert content.index('class="project-tabs"') < content.index(
+            'class="aglae-object-tools"'
+        )
+
     def test_schedule_button_is_not_rendered_for_non_admin(self):
         leader = auth_factories.StaffUserFactory()
         factories.ParticipationFactory(
