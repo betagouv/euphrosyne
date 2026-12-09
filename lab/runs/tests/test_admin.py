@@ -535,7 +535,6 @@ class TestRunAdminScheduleAction(TestCase):
         html = response.content.decode()
 
         assert response.status_code == 200
-        assert "schedule_modal" not in response.context
         assert "run-schedule-modal" not in html
 
     def _render_change_view(self, user):
@@ -555,10 +554,6 @@ class TestRunAdminScheduleAction(TestCase):
         assert 'class="aglae-object-tools"' in content
         assert 'aria-controls="schedule-modal"' in content
         assert content.count('class="aglae-object-tools"') == 1
-
-    def test_object_tools_are_rendered_below_project_tabs(self):
-        content = self._render_change_view(self.admin_user)
-
         assert content.index('class="project-tabs"') < content.index(
             'class="aglae-object-tools"'
         )

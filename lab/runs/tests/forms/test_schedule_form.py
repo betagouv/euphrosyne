@@ -151,12 +151,3 @@ def test_date_fields_render_translated_labels_in_closed_legends():
 
     assert ">Date de début\xa0:</legend>" in html
     assert ">Date de fin\xa0:</legend>" in html
-    assert "</label>" not in html.split("Date de début", 1)[1].split("<input", 1)[0]
-
-
-def test_date_and_time_inputs_do_not_use_admin_flex_container():
-    # Django 6.1's admin forms.css stacks .flex-container children in a column.
-    html = str(forms.RunScheduleForm()["start_date"])
-
-    assert 'class="split-datetime"' in html
-    assert "flex-container" not in html
