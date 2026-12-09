@@ -114,7 +114,7 @@ class RunAdmin(LabPermissionMixin, ModelAdmin):
         fieldset_classes = [
             "fr-mb-0",
             "fr-pb-1w",
-            "flex-container",
+            "flex-row",
             "flex-flow--wrap",
         ]
         fieldsets = []

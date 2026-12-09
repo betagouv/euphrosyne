@@ -90,7 +90,7 @@ fieldset textarea.vLargeTextField {
   background: var(--body-bg);
 }
 
-.flex-container {
+.flex-row {
   display: flex;
   justify-content: space-between;
 }

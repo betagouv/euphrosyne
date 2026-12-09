@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: 0.1\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 11:55+0100\n"
+"POT-Creation-Date: 2026-12-09 12:46+0100\n"
 "PO-Revision-Date: 2021-09-09 19:04+0200\n"
 "Language: fr\n"
 "MIME-Version: 1.0\n"
@@ -1433,6 +1433,12 @@ msgstr "Choix de filtre invalide"
 msgid "Only Admin users might rewind runs."
 msgstr "Seuls les utilisateurs Admin peuvent remettre un run en arrière."
 
+msgid "Start date"
+msgstr "Date de début"
+
+msgid "End date"
+msgstr "Date de fin"
+
 msgid "Permanent embargo"
 msgstr "Embargo permanent"
 
@@ -1444,12 +1450,6 @@ msgstr "Libellé du run"
 
 msgid "Run status"
 msgstr "Statut du run"
-
-msgid "Start date"
-msgstr "Date de début"
-
-msgid "End date"
-msgstr "Date de fin"
 
 msgid "Embargo date"
 msgstr "Date d'embargo"
@@ -1558,12 +1558,6 @@ msgid_plural "%(counter)s projects"
 msgstr[0] "%(counter)s projet"
 msgstr[1] "%(counter)s projets"
 
-msgid "Reschedule"
-msgstr "Re-planifier"
-
-msgid "Schedule"
-msgstr "Planifier"
-
 msgid "Start"
 msgstr "Début"
 
@@ -1575,6 +1569,12 @@ msgstr "Embargo"
 
 msgid "Go to notebook"
 msgstr "Aller au cahier de laboratoire"
+
+msgid "Reschedule"
+msgstr "Re-planifier"
+
+msgid "Schedule"
+msgstr "Planifier"
 
 msgid "Object(s) / Sample(s)"
 msgstr "Objet(s) / Échantillon(s)"

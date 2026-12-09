@@ -238,9 +238,11 @@ class RunStatusMemberForm(RunStatusBaseForm):
 
 class RunScheduleForm(ModelForm):
     start_date = SplitDateTimeField(
+        label=_("Start date"),
         widget=widgets.SplitDateTimeWithDefaultTime(default_time_value=time(9)),
     )
     end_date = SplitDateTimeField(
+        label=_("End date"),
         widget=widgets.SplitDateTimeWithDefaultTime(default_time_value=time(18)),
     )
 

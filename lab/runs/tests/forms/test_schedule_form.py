@@ -3,7 +3,7 @@ from unittest.mock import patch
 import pytest
 from django.db.models import QuerySet
 from django.test import override_settings
-from django.utils import timezone
+from django.utils import timezone, translation
 
 from ....tests import factories
 from ... import forms, models
@@ -143,3 +143,11 @@ def test_first_schedule_allows_missing_employer_for_exempt_institution():
     form = forms.RunScheduleForm(data=_get_schedule_data(), instance=run)
 
     assert form.is_valid()
+
+
+def test_date_fields_render_translated_labels_in_closed_legends():
+    with translation.override("fr"):
+        html = str(forms.RunScheduleForm())
+
+    assert ">Date de début\xa0:</legend>" in html
+    assert ">Date de fin\xa0:</legend>" in html

@@ -1,7 +1,7 @@
 {% load i18n methods %}
 
 <span class="fr-text--xs mb-0">{% translate "Experimental conditions" %}</span>
-<span class="flex-container fr-text--sm fr-mb-1v">
+<span class="flex-row fr-text--sm fr-mb-1v">
     <span>
     <span class="fr-text--xs">{% translate "Particle type" %}</span>
     <br>{{ run.particle_type|default:"-" }}

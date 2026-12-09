@@ -11,12 +11,17 @@
   text-align: right;
 }
 
-.flex-container {
+.flex-row {
   display: flex;
   justify-content: space-between;
 }
 
-.flex-container---end {
+.split-datetime {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.flex-row---end {
   display: flex;
   justify-content: end;
 }
