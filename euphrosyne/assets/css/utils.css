@@ -16,6 +16,11 @@
   justify-content: space-between;
 }
 
+.split-datetime {
+  display: flex;
+  gap: 0.5rem;
+}
+
 .flex-container---end {
   display: flex;
   justify-content: end;
