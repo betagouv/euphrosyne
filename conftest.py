@@ -1,4 +1,5 @@
 import logging
+import os
 from types import SimpleNamespace
 from unittest import mock
 
@@ -13,6 +14,32 @@ from lab.tests.factories import (
 )
 
 logging.getLogger("faker").setLevel(logging.WARNING)
+
+
+def pytest_configure(config):  # pylint: disable=unused-argument
+    """Apply test-only settings before any test, including setUpTestData."""
+    # pylint: disable=import-outside-toplevel
+    from django.conf import settings
+    from django.test.utils import override_settings
+
+    # override_settings sends setting_changed, which resets the caches of
+    # hashers and storages already built when Django started.
+    override_settings(
+        # The production hasher is deliberately slow: sign-in tests spent most
+        # of the suite's time hashing passwords. No test checks the algorithm.
+        PASSWORD_HASHERS=["django.contrib.auth.hashers.MD5PasswordHasher"],
+        # The manifest storage needs the frontend built and collectstatic run;
+        # tests only need static URLs.
+        STORAGES={
+            **settings.STORAGES,
+            "staticfiles": {
+                "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"
+            },
+        },
+    ).enable()
+    # WhiteNoise warns on every request when STATIC_ROOT is missing, which it
+    # is without collectstatic.
+    os.makedirs(settings.STATIC_ROOT, exist_ok=True)
 
 
 @pytest.fixture(autouse=True)

@@ -131,22 +131,11 @@ jobs:
             requirements.txt
       - name: Install dev requirements
         run: pip install -r requirements-dev.txt
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: ".nvmrc"
-          cache: "npm"
-      - name: Install modules
-        run: npm ci
-      - name: Build files with webpack
-        run: npm run build
       # -- endblock install --
 
-      - name: Collect static files
-        run: rm -rf _static && python manage.py collectstatic --clear --noinput
-
+      # Tests use plain static storage (see conftest.py): no frontend build.
       - name: Pytest
-        run: python -m pytest .
+        run: python -m pytest -n auto .
         env:
           DB_HOST: localhost
           DB_USER: euphrosyne
@@ -173,3 +162,5 @@ jobs:
         run: npm run lint:tsc
       - name: Run tests
         run: npm run test
+      - name: Build files with webpack
+        run: npm run build
