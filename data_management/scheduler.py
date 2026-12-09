@@ -8,18 +8,25 @@ from http import HTTPStatus
 import requests
 from django.conf import settings
 from django.db import connection, transaction
-from django.db.models import Exists, OuterRef, QuerySet
+from django.db.models import Exists, F, OuterRef, Q, QuerySet, Subquery
+from django.db.models.functions import Coalesce
 from django.utils import timezone
 
 from euphro_tools.project_data import post_cool_project
 
 from .failures import mark_operation_failed
 from .models import (
+    FromDataDeletionStatus,
     LifecycleOperation,
     LifecycleOperationStatus,
     LifecycleOperationType,
     LifecycleState,
     ProjectData,
+)
+from .operations import (
+    FromDataDeletionNotAllowedError,
+    FromDataDeletionStartError,
+    trigger_from_data_deletion,
 )
 
 logger = logging.getLogger(__name__)
@@ -27,10 +34,16 @@ logger = logging.getLogger(__name__)
 COOLING_BATCH_LIMIT = 3
 TOOLS_API_TIMEOUT_SECONDS = 10
 RESTORED_PROJECT_COOLING_GRACE_PERIOD_DAYS = 30
+SOURCE_DATA_DELETION_BATCH_LIMIT = 5
+SOURCE_DATA_DELETION_GRACE_PERIOD_DAYS = 7
 
 
 def _is_project_cooling_enabled() -> bool:
     return bool(settings.DATA_COOLING_ENABLE)
+
+
+def _is_source_data_deletion_enabled() -> bool:
+    return bool(settings.DATA_SOURCE_DELETION_ENABLE)
 
 
 def _apply_locking(queryset: QuerySet[ProjectData]) -> QuerySet[ProjectData]:
@@ -193,3 +206,131 @@ def run_cooling_scheduler(
     logger.info("Cooling scheduler enqueued projects: %s", enqueued_count)
     logger.info("Cooling scheduler run ended.")
     return enqueued_count
+
+
+def _latest_operations() -> QuerySet[LifecycleOperation]:
+    """Return the latest lifecycle operation of each project.
+
+    Uses the same ordering as ``ProjectData.last_lifecycle_operation``.
+    """
+    latest_operation_id = (
+        LifecycleOperation.objects.filter(project_data_id=OuterRef("project_data_id"))
+        .annotate(operation_sort_ts=Coalesce("started_at", "finished_at"))
+        .order_by(
+            F("operation_sort_ts").desc(nulls_last=True),
+            F("finished_at").desc(nulls_last=True),
+        )
+        .values("operation_id")[:1]
+    )
+    return LifecycleOperation.objects.filter(operation_id=Subquery(latest_operation_id))
+
+
+def _source_data_deletion_candidates(now) -> QuerySet[LifecycleOperation]:
+    active_ops = LifecycleOperation.objects.filter(
+        project_data_id=OuterRef("project_data_id"),
+        status__in=[
+            LifecycleOperationStatus.PENDING,
+            LifecycleOperationStatus.RUNNING,
+        ],
+    )
+    return (
+        _latest_operations()
+        .filter(
+            status=LifecycleOperationStatus.SUCCEEDED,
+            finished_at__lte=now
+            - timedelta(days=SOURCE_DATA_DELETION_GRACE_PERIOD_DAYS),
+        )
+        # The project must still be in the state the operation produced.
+        .filter(
+            Q(
+                type=LifecycleOperationType.COOL,
+                project_data__lifecycle_state=LifecycleState.COOL,
+            )
+            | Q(
+                type=LifecycleOperationType.RESTORE,
+                project_data__lifecycle_state=LifecycleState.HOT,
+            )
+        )
+        .annotate(has_active_operation=Exists(active_ops))
+        .filter(has_active_operation=False)
+        .select_related("project_data__project")
+    )
+
+
+def _log_source_data_deletion(
+    level: int,
+    operation: LifecycleOperation,
+    outcome: str,
+    detail: str = "",
+) -> None:
+    logger.log(
+        level,
+        "Source data deletion scheduler project=%s slug=%s operation=%s type=%s outcome=%s detail=%s",  # pylint: disable=line-too-long
+        operation.project_data.project_id,
+        operation.project_data.project.slug,
+        operation.operation_id,
+        operation.type,
+        outcome,
+        detail,
+    )
+
+
+def run_source_data_deletion_scheduler(
+    *,
+    limit: int = SOURCE_DATA_DELETION_BATCH_LIMIT,
+) -> int:
+    """Request source data deletion for completed lifecycle operations.
+
+    Only the latest operation of each project is considered, once it has
+    succeeded for at least ``SOURCE_DATA_DELETION_GRACE_PERIOD_DAYS`` and while
+    no other operation is active. Operations whose deletion previously failed
+    are never retried automatically: a failure usually means the tools API
+    found a mismatch on the retained copy, which needs a human. They are logged
+    and left for the admin action.
+    """
+    logger.info("Source data deletion scheduler run started.")
+    enabled = _is_source_data_deletion_enabled()
+    logger.info("Source data deletion scheduler enabled: %s", enabled)
+    if not enabled:
+        logger.info("Source data deletion scheduler run ended.")
+        return 0
+
+    candidates = _source_data_deletion_candidates(timezone.now())
+
+    for operation in candidates.filter(
+        from_data_deletion_status=FromDataDeletionStatus.FAILED
+    ).order_by("finished_at", "pk"):
+        _log_source_data_deletion(
+            logging.WARNING,
+            operation,
+            "skipped",
+            "previous deletion failed, use the admin action after review",
+        )
+
+    selected = list(
+        candidates.filter(
+            from_data_deletion_status=FromDataDeletionStatus.NOT_REQUESTED
+        ).order_by("finished_at", "pk")[:limit]
+    )
+    logger.info("Source data deletion scheduler processing: %s", len(selected))
+
+    triggered_count = 0
+    for operation in selected:
+        try:
+            trigger_from_data_deletion(operation.operation_id)
+        except FromDataDeletionNotAllowedError as error:
+            _log_source_data_deletion(
+                logging.INFO, operation, "skipped", str(error.detail)
+            )
+            continue
+        except FromDataDeletionStartError as error:
+            _log_source_data_deletion(
+                logging.ERROR, operation, "failed", str(error.detail)
+            )
+            continue
+        _log_source_data_deletion(logging.INFO, operation, "triggered")
+        triggered_count += 1
+
+    logger.info("Source data deletion scheduler triggered: %s", triggered_count)
+    logger.info("Source data deletion scheduler run ended.")
+    return triggered_count

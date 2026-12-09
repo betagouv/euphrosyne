@@ -122,6 +122,9 @@ def _get_bool_env(name: str, default: bool = False) -> bool:
 
 
 DATA_COOLING_ENABLE = _get_bool_env("DATA_COOLING_ENABLE", default=False)
+DATA_SOURCE_DELETION_ENABLE = _get_bool_env(
+    "DATA_SOURCE_DELETION_ENABLE", default=False
+)
 
 
 # Application definition

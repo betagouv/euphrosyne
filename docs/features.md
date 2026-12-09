@@ -36,6 +36,7 @@ Feature-specific settings (when the feature is enabled):
   - This filters simple automated submissions, but is not a strong guarantee against a bot that forges the `Origin` header.
 - `data_management`:
   - `DATA_COOLING_ENABLE`
+  - `DATA_SOURCE_DELETION_ENABLE`
   - See [project_data_lifecycle.md](project_data_lifecycle.md) for lifecycle flows, API contracts, and operational details.
 - `radiation_protection`:
   - `RADIATION_PROTECTION_TALLY_SECRET_KEY`
