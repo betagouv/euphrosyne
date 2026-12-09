@@ -108,7 +108,7 @@ export default function Notebook({
           {generationActionContainer &&
             createPortal(generationAction, generationActionContainer)}
           <div>
-            <div className="flex-container fr-mt-3w">
+            <div className="flex-row fr-mt-3w">
               <h4>{t.gallery}</h4>
             </div>
             <MeasuringPointImageGallery />
@@ -122,7 +122,7 @@ export default function Notebook({
                   error={hdf5Data.error}
                 />
               </section>
-              <div className="flex-container fr-mt-4w">
+              <div className="flex-row fr-mt-4w">
                 <h4>{t["Measuring points"]}</h4>
                 <div>
                   <AddButton />
@@ -130,7 +130,7 @@ export default function Notebook({
               </div>
               <MeasuringPoints />
               {measuringPoints.length > 20 && (
-                <div className="flex-container">
+                <div className="flex-row">
                   <div></div>
                   <AddButton />
                 </div>

@@ -1,6 +1,6 @@
 {% load i18n %}
 
-<div class="autocomplete-input flex-container">
+<div class="autocomplete-input flex-row">
   <div class="typeahead-field fr-mr-1w fr-input-wrap fr-icon-search-line">
     <input name="{{ widget.name }}__name" {% if widget.instance %}value="{{ widget.instance.name }}"{% endif %} id="{{widget.attrs.id}}__name" class="fr-input autocomplete-input__name" placeholder="{% translate "Institution" %}"  autocomplete="off" type="text">
     <div is="institution-type-ahead" class="typeahead-list" html-for="{{ widget.attrs.id }}__name"></div>

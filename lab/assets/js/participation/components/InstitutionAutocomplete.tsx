@@ -173,7 +173,7 @@ export default function InstitutionAutocomplete({
 
   return (
     <div
-      className={`autocomplete-input flex-container ${props.className}`}
+      className={`autocomplete-input flex-row ${props.className}`}
       ref={containerRef}
     >
       <div className="typeahead-field fr-mr-1w fr-input-wrap fr-icon-search-line">

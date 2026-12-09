@@ -136,10 +136,15 @@ export default {
     }),
     new MiniCssExtractPlugin(),
     new PurgeCSSPlugin({
-      paths: globSync([`{euphrosyne,euphro_auth,lab}/**/*`], {
-        nodir: true,
-        dotRelative: true,
-      }),
+      paths: globSync(
+        [
+          `{certification,data_management,data_request,euphrosyne,euphro_auth,lab,lab_notebook,orcid_oauth,radiation_protection,standard,static_pages}/**/*`,
+        ],
+        {
+          nodir: true,
+          dotRelative: true,
+        },
+      ),
       safelist: {
         greedy: [/^fr-/],
       },

@@ -7,7 +7,7 @@
 {% endblock %}
 
 {% block content_title %}
-<div class="fr-container flex-container">
+<div class="fr-container flex-row">
     <h3>{{ opts.verbose_name_plural }}</h3>
     {% if has_add_permission %}
     {% url cl.opts|admin_urlname:'add' as add_url %}

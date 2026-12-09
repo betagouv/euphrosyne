@@ -12,7 +12,7 @@
                         <a href="{% url "admin:lab_run_change" run.id %}">{{ run.label }}</a>
                     </h3>
                     <p class="fr-card__desc">
-                      <span class="flex-container fr-text--sm fr-mb-1w">
+                      <span class="flex-row fr-text--sm fr-mb-1w">
                         <span class="fr-text--sm fr-mb-0">
                           <span class="fr-text--xs">{% translate "Start" %}</span>
                           <br>{% if run.start_date %}{{ run.start_date|date:"SHORT_DATE_FORMAT" }} {{ run.start_date|time:"H:i" }}{% else %}-{% endif %}
