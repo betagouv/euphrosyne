@@ -71,4 +71,18 @@ Sentry.init({
     }),
   ],
   tracesSampleRate: 0.1,
+
+  // SDK v11 collects user info (IP), cookies, headers and HTTP bodies by
+  // default. Keep the v10 behaviour without sendDefaultPii: no IP inference,
+  // no cookies or bodies, and only the User-Agent and Referer request headers.
+  dataCollection: {
+    userInfo: false,
+    cookies: false,
+    httpHeaders: {
+      request: { allow: ["User-Agent", "Referer"] },
+      response: false,
+    },
+    httpBodies: [],
+    graphQL: { document: false, variables: false },
+  },
 });
