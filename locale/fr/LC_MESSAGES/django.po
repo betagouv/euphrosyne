@@ -326,6 +326,13 @@ msgid "Lifecycle operation must have status succeeded."
 msgstr "L'opération du cycle de vie doit avoir le statut « Réussi »."
 
 msgid ""
+"Source data deletion previously failed and must be requested manually after "
+"review."
+msgstr ""
+"La suppression des données source a déjà échoué et doit être relancée "
+"manuellement après vérification."
+
+msgid ""
 "Source data deletion can only be requested when it was not requested yet or "
 "after a failed attempt."
 msgstr ""

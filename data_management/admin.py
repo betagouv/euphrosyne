@@ -322,6 +322,7 @@ class ProjectDataAdmin(LabAdminAllowedMixin, admin.ModelAdmin):
             .order_by(
                 F("operation_sort_ts").desc(nulls_last=True),
                 F("finished_at").desc(nulls_last=True),
+                "-pk",
             )
         )
         return (

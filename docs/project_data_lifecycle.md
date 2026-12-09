@@ -41,6 +41,9 @@ Relevant settings:
 - `DATA_COOLING_ENABLE`
   Enables the automatic scheduler path. If it is false, the feature can still
   be used for manual archive and restore actions.
+- `DATA_SOURCE_DELETION_ENABLE`
+  Enables the automatic source data deletion scheduler. If it is false, source
+  data is only deleted through the admin action.
 - `EUPHROSYNE_TOOLS_API_URL`
   Base URL used for server-to-server calls to `euphrosyne-tools-api`.
 
@@ -166,6 +169,40 @@ The backend flow is:
 Deletion is intentionally tracked as a sub-status of the lifecycle operation.
 It does not create a new operation row, and it does not change the project
 lifecycle state.
+
+### Scheduled source data deletion
+
+Automatic source data deletion is handled by
+`data_management.scheduler.run_source_data_deletion_scheduler`. It replaces the
+manual `Delete source data` admin action for routine cases and reuses the same
+`trigger_from_data_deletion(...)` code path.
+
+Selection rules:
+
+- `DATA_SOURCE_DELETION_ENABLE` must be true
+- only the latest lifecycle operation of each project is considered
+- that operation must be `SUCCEEDED` and finished for at least
+  `SOURCE_DATA_DELETION_GRACE_PERIOD_DAYS` (7 days)
+- the project must still be in the state the operation produced (`COOL` for a
+  `COOL` operation, `HOT` for a `RESTORE` operation)
+- no lifecycle operation may be active for the project
+- source-data deletion state must be `NOT_REQUESTED`
+- at most `SOURCE_DATA_DELETION_BATCH_LIMIT` (5) operations per run, oldest
+  first
+
+Operations whose deletion previously `FAILED` are never retried automatically.
+A failure usually means `euphrosyne-tools-api` found that the retained copy no
+longer matches the recorded file count and size, which needs a human. They are
+logged as skipped on every run and must be handled with the admin action.
+The scheduler calls `trigger_from_data_deletion(..., allow_failed=False)`, so
+this rule is re-checked on the locked operation row: an operation whose
+deletion fails after it was selected (overlapping run or admin action) is not
+requested again.
+
+Operational entrypoints:
+
+- `python manage.py schedule_source_data_deletion`
+- `python manage.py run_checks` (daily)
 
 ### Callback completion and verification
 
