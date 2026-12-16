@@ -48,7 +48,7 @@
     "@h5web/app": "19.0.0",
     "@h5web/lib": "19.0.0",
     "@sentry/browser": "^11.18.0",
-    "@types/react": "^19.3.0",
+    "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "axios": "^1.21.1",
     "cropperjs": "^2.3.1",
