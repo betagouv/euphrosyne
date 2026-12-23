@@ -50,7 +50,7 @@
     "@sentry/browser": "^11.27.0",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "axios": "^1.21.1",
+    "axios": "^1.23.0",
     "cropperjs": "^2.3.1",
     "css-loader": "^7.1.4",
     "css-minimizer-webpack-plugin": "^8.0.0",
