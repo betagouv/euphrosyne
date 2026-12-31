@@ -167,6 +167,8 @@ To reference JavaScript and CSS files in Django templates, use the following scr
 
 Contributions to Euphrosyne are welcome! Run translation catalogue generation and full Python type checking, and ensure all tests pass before submitting pull requests. The required CI checks are defined in [.github/workflows/test.yaml](.github/workflows/test.yaml).
 
+To update the translation catalogues, run `scripts/makeallmessages_docker.sh` (requires Docker). It runs `scripts/makeallmessages.sh`, the same script as CI, with CI's gettext version: newer local gettext versions add flags such as `#, python-brace-format` that make the CI translation check fail. Then fill in the new `msgstr` entries and run `./manage.py compilemessages`.
+
 ### License
 
 This project is licensed under the terms specified in the LICENSE file.
